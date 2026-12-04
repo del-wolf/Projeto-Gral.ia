@@ -6,7 +6,7 @@ O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no 
 
 1. Abram a raiz do repositório no Antigravity e no VS Code ou terminal do Codex. Confiram a branch e as alterações locais com `git status --short --branch` e identifiquem o commit com `git rev-parse --short HEAD`. Preservem o trabalho que já estiver em andamento.
 2. O pacote da aplicação está em `prototipo-gralia/`, nome histórico da pasta. Os caminhos de código e comandos npm abaixo partem dela. Se o checkout mostrar apenas o coletor da pesquisa e o Apps Script, localizem a branch com o [package.json da aplicação](prototipo-gralia/package.json).
-3. Consultem as [decisões técnicas](prototipo-gralia/docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
+3. Consultem primeiro o [cânone consolidado](docs/ESCOPO.md). Em conflito, a decisão expressa do autor prevalece; a especificação GRF v4 é a referência funcional e os RFs antigos são históricos. Consultem as [decisões técnicas](prototipo-gralia/docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
 
 ## Escopo da entrega
 
