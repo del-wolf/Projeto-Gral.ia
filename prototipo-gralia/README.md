@@ -4,7 +4,7 @@
 
 # Gral.ia
 
-Protótipo acadêmico de Igor Felipe Wolff, Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva. React e TypeScript com demonstração local persistente e adaptador Supabase. A aplicação usa dados fictícios; as convenções de notas, frequência e reservas não representam regulamento oficial da instituição.
+Gral.ia é o sistema acadêmico de Igor Felipe Wolff, do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva. Para desenvolver o produto, comecem pelo [AGENTS.md na raiz do repositório](../AGENTS.md). Esta distribuição reúne a base React e TypeScript, a demonstração local e o adaptador Supabase. A demonstração usa dados fictícios. As convenções de notas, frequência e reservas documentam o comportamento desta base.
 
 ## Abrir no Windows e VS Code
 

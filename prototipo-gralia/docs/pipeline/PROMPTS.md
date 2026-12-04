@@ -1,6 +1,6 @@
 # Prompts de trabalho
 
-Copiar o bloco pertinente no produto correspondente e preencher os caminhos/identificadores. São instruções de conversa, sem dependência de integração automática entre Codex e Antigravity.
+Use o bloco da sua tarefa. Nos exemplos, AGENTS.md é o arquivo da raiz Git. Os caminhos de código, de documentação e de cartões partem da pasta da aplicação. Preencha os identificadores da tarefa e da passagem do outro agente.
 
 ## Primeiro contato com a base — leitura guiada
 
@@ -8,7 +8,7 @@ Copiar o bloco pertinente no produto correspondente e preencher os caminhos/iden
 Vamos trabalhar no Gralia em pareamento guiado. Sou Igor e quero entender e implementar parte do código. Leia AGENTS.md, o guia docs/pipeline/README.md, o estado da implementação e a tarefa indicada abaixo.
 
 Tarefa: <caminho>.
-Comece conferindo branch, commit e alterações locais. Respeite a pendência de preparação registrada no README antes de executar scripts. Não reinicialize o aplicativo.
+Comece conferindo a branch, o commit e as alterações locais. Ao executar a distribuição de fontes anterior, consulte a revisão do download indicada no README daquela distribuição.
 
 Mapeie um fluxo existente de nota: tela, domínio, adaptador demo, adaptador Supabase e proteção no banco. Explique o papel de cada camada com os caminhos reais. Distinga o que foi lido, o que já tinha evidência e o que foi executado agora.
 
@@ -32,7 +32,7 @@ Finalize com diff resumido, comandos realmente executados, resultados, limitaç�
 ## Antigravity — frontend com aprendizado
 
 ~~~text
-Você responde pelo frontend do Gralia nesta tarefa. Leia AGENTS.md, GEMINI.md, docs/pipeline/README.md, <tarefa>, <contrato> e <passagem do backend>.
+Você responde pelo frontend do Gral.ia nesta tarefa. Leia o AGENTS.md da raiz Git, docs/pipeline/README.md, a tarefa, o contrato e a passagem do backend.
 
 Confirme branch, commit e arquivos atribuídos. Use os tipos e adaptadores existentes. Preserve o trecho reservado a Igor. Proponha atualização do contrato na passagem se encontrar uma lacuna; não altere silenciosamente a definição do backend.
 

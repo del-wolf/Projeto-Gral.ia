@@ -4,7 +4,7 @@
 
 Igor desenvolve e aprende com apoio de dois agentes: Antigravity na interface e Codex no backend e no banco. O trabalho começa localmente, no mesmo computador, pelo VS Code/terminal e pelo Antigravity. Igor escolhe prioridades, implementa parte das tarefas, verifica o comportamento e decide a integração.
 
-Este documento propõe o processo. Não comprova instalação local, execução de testes, comunicação automática entre produtos ou publicação. A coordenação inicial acontece por Git, contratos e passagens de tarefa versionadas.
+O desenvolvimento do produto segue o [AGENTS.md da raiz Git](../../../AGENTS.md). Este guia detalha o trabalho local. Igor e os agentes coordenam mudanças por Git, contratos e passagens de tarefa versionadas.
 
 ## Base real do projeto
 
@@ -12,9 +12,9 @@ A referência inspecionada é a branch codex/gralia-fontes-v0.1.0, commit e589d0
 
 O código existente já contém React/TypeScript/Vite, domínio, adaptadores demo/Supabase, migrações e testes. A proposta é continuar essa implementação. O estado observado em rodadas anteriores está em [STATUS_IMPLEMENTACAO](../STATUS_IMPLEMENTACAO.md); não foi reexecutado nesta proposta.
 
-O [README da aplicação](../../README.md) e a [revisão do download](../REVISAO_DOWNLOAD.md) registram uma pendência de identificação do alerta de antivírus do pacote anterior. A tarefa P0 deve resolver essa pendência antes de executar dependências, scripts ou builds. A inspeção e a preparação documental podem continuar.
+O [README da aplicação](../../README.md) e a [revisão do download](../REVISAO_DOWNLOAD.md) registram um alerta de antivírus ligado ao ZIP anterior. Para executar aquela distribuição de fontes, a tarefa P0 precisa verificar a situação do alerta. A leitura do código, o desenho do contrato e a preparação de mudanças podem prosseguir.
 
-Escopo obrigatório: professor, aluno e reserva de salas/laboratórios, com cadastros e vínculos mínimos de apoio. Secretaria e biblioteca ficam fora deste ciclo. Capacitor/Android e publicação avançam depois do núcleo web validado. As regras acadêmicas do protótipo não são regulamento institucional.
+A entrega inclui Professor, Aluno e Reserva de Salas e Laboratórios, com os cadastros e vínculos necessários. Secretaria fica para uma etapa futura e Biblioteca é opcional. Capacitor para Android entra após a validação do núcleo web. Regras acadêmicas da massa de teste exigem confirmação institucional antes de serem adotadas como política do CEDUP.
 
 ## Quem faz o quê
 
@@ -50,7 +50,7 @@ O contrato é o acordo que permite desenvolver a tela e os dados separadamente. 
 | Entrada | Identificadores de matrícula/avaliação/oferta e nota decimal |
 | Identidade | Usuário autenticado obtido da sessão confiável; papel enviado pela tela não concede acesso |
 | Permissão | Professor precisa estar vinculado à oferta; aluno lê apenas os dados permitidos |
-| Retorno | Valor efetivamente persistido, incluindo zero |
+| Retorno | A operação de nota resolve após confirmar a gravação. Uma nova leitura permite verificar o valor persistido, inclusive zero. |
 | Erros | Validação, falta de permissão, recurso ausente ou falha de armazenamento |
 | Interface | Não mostrar sucesso antes da confirmação; preservar formulário quando falhar |
 | Teste | Docente correto grava; docente alheio é rejeitado; outro aluno não recebe a nota |
@@ -69,16 +69,16 @@ Usar [CONTRATO_MODELO](CONTRATO_MODELO.md). Conferir app/src/domain/types.ts e o
 | fixtures/ | Alteração coordenada com contrato, testes e versão dos dados |
 | package.json, package-lock.json, configurações e contratos públicos | Um autor por tarefa; os demais registram a necessidade |
 | docs/pipeline/ | Tarefas, passagens, prompts e aprendizado |
-| AGENTS.md | Regras comuns e duráveis do projeto |
-| GEMINI.md | Orientação curta do Antigravity que remete às regras comuns |
+| [AGENTS.md da aplicação](../../AGENTS.md) | Encaminha para as instruções da raiz Git e identifica a pasta de execução dos comandos. |
+| [AGENTS.md da raiz Git](../../../AGENTS.md) | Regras de desenvolvimento compartilhadas por Codex, Antigravity e Igor. |
 
-AGENTS.md é reconhecido pelo Codex e pela documentação atual do Antigravity. Ao adotar o processo, combinar as regras do [modelo de instruções](INSTRUCOES_PARA_AGENTES.md) com o AGENTS.md existente e criar a ponte GEMINI.md para o frontend. Esta proposta mantém as configurações atuais e entrega esses trechos como modelos. Abra a pasta prototipo-gralia como workspace nos dois produtos e peça a cada agente que identifique as instruções carregadas. Arquivos de tarefa e passagem precisam ser lidos conforme o prompt: não se presume carregamento automático.
+Abra a raiz do repositório no Codex e no Antigravity. Use as [instruções de início de sessão](INSTRUCOES_PARA_AGENTES.md) para conferir o guia carregado e começar pelo fluxo de notas. Indique ao agente os caminhos da tarefa, do contrato e da passagem a cada troca.
 
 ## Git e trabalho local
 
-A proposta mantém um repositório. Enquanto main concentra o formulário, a etapa P0 consolida uma branch de integração chamada **gralia**, a partir da fonte examinada e das decisões aceitas. Esse nome é proposto; esta documentação não cria essa branch automaticamente.
+Enquanto a main abriga a pesquisa, parta de uma branch com os fontes da aplicação. O nome gralia nos exemplos abaixo é uma proposta de branch de integração. Confira as referências existentes com git branch -a antes de iniciar a funcionalidade.
 
-No início, criar feat/<assunto> a partir da integração, trabalhar em turnos e abrir uma PR para gralia. Não é necessário manter uma develop adicional. Uma PR reúne um comportamento revisável, com commits pequenos.
+Comece com uma branch de funcionalidade, edição em turnos e uma PR para a base de integração escolhida por Igor. Cada PR reúne um comportamento revisável, com commits pequenos.
 
 Quando houver segurança no fluxo, usar um checkout para Igor e dois worktrees para edição paralela. Worktrees são pastas separadas do mesmo repositório, cada uma com sua branch. Trocar a branch de uma pasta compartilhada não isola dois editores.
 
@@ -92,7 +92,7 @@ git switch -c feat/notas-igor origin/gralia
 git worktree list
 ~~~
 
-Abrir ../Gralia-Back/prototipo-gralia no VS Code/Codex; abrir ../Gralia-Front/prototipo-gralia no Antigravity; Igor usa prototipo-gralia no checkout principal. Cada branch tem um único dono de edição. Não reaproveitar esses comandos se nomes/pastas já existirem; inspecionar o estado e escolher o próximo nome.
+Abra a raiz do worktree de backend no VS Code/Codex e a do frontend no Antigravity. Igor usa o checkout principal. Os comandos npm partem da pasta da aplicação em cada worktree. Antes de criar uma branch ou pasta do exemplo, confira os nomes já em uso.
 
 Dependências e arquivos ignorados, como .env.local, são locais de cada worktree; não são sincronizados por commit. Evitar misturar ferramentas Windows e WSL no mesmo node_modules. Se houver dois servidores de desenvolvimento, atribuir portas distintas. Os E2E atuais usam 4173: executar essas suítes em turnos.
 
@@ -125,7 +125,7 @@ Sugestão ajustável: sessões de 25–45 minutos, com um comportamento por sess
 
 ## Qualidade e testes existentes
 
-Os scripts abaixo existem no package.json inspecionado. São referência para a etapa executável posterior ao P0; nenhum foi rodado por esta proposta.
+Os scripts abaixo estão no package.json da aplicação. Use-os no ambiente preparado para execução e registre os resultados da tarefa atual.
 
 | Alteração | Verificação pertinente |
 | --- | --- |
@@ -176,4 +176,4 @@ Seguir [BACKLOG_INICIAL](BACKLOG_INICIAL.md): P0 prepara base e ambiente; P1 map
 - [Sintaxe e localização dos workflows GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 - [RLS no Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
-O processo, a divisão de papéis e a sequência de aprendizado são propostas específicas para o Gralia, não exigências desses produtos.
+O arquivo de instruções da raiz define os papéis e o primeiro incremento do Gral.ia. Os modelos deste diretório apoiam a prática e as passagens de tarefa.
