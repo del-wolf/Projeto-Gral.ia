@@ -1,6 +1,6 @@
 {
   "name": "gralia",
-  "version": "0.1.0",
+  "version": "0.2.0-dev.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,9 @@
     "test:db": "node supabase/tests/run.mjs",
     "build:demo": "npm run typecheck && vite build --mode demo",
     "build:supabase": "npm run typecheck && vite build --mode supabase",
+    "build:pages": "npm run typecheck && vite build --mode demo --base=./ --outDir ../demonstracao",
     "preview:demo": "vite preview --mode demo --host 127.0.0.1",
+    "verificar:versao": "node scripts/verificar-versao.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {

@@ -4,9 +4,9 @@
 
 O **Gralha (Gral.ia)** é um Projeto Integrador do último semestre do curso **Técnico em Desenvolvimento de Sistemas do CEDUP**. A proposta é desenvolver um sistema acadêmico a partir das necessidades de quem utiliza os serviços e ferramentas de uma instituição de ensino.
 
-O projeto está na etapa de **Pesquisa e Discovery**. Este repositório reúne o formulário de pesquisa e sua integração com Google Apps Script e Google Sheets, usados para investigar rotinas, dificuldades e prioridades antes da definição do produto.
+Este documento registra a etapa de **Pesquisa e Discovery** do Gral.ia. Este repositório reúne o formulário de pesquisa e sua integração com Google Apps Script e Google Sheets, usados para investigar rotinas, dificuldades e prioridades antes da definição do produto.
 
-**[Guia de implantação](../../IMPLANTACAO.md)** · **[Código do formulário](../../index.html)** · **[Código do Apps Script](../../Gralia_AppsScript.js)**
+**[Guia de implantação](../../pesquisa/IMPLANTACAO.md)** · **[Código do formulário](../../pesquisa/index.html)** · **[Código do Apps Script](../../pesquisa/Gralia_AppsScript.js)**
 
 > As instruções técnicas deste README descrevem a versão revisada do coletor, com contrato de dados **2.0**. A publicação do site e do Web App deve ser validada conforme o guia de implantação antes de iniciar ou retomar a coleta.
 
@@ -87,9 +87,9 @@ Em uma falha de comunicação, o servidor pode ter concluído a gravação antes
 | Arquivo | Responsabilidade |
 |---|---|
 | [`README.md`](../../README.md) | Apresentação do projeto e orientação inicial. |
-| [`index.html`](../../index.html) | Formulário, estilos e JavaScript do cliente. |
-| [`Gralia_AppsScript.js`](../../Gralia_AppsScript.js) | Código a ser instalado em um arquivo `.gs` do projeto Apps Script. |
-| [`IMPLANTACAO.md`](../../IMPLANTACAO.md) | Configuração, publicação, atualização e testes de aceite. |
+| [`index.html`](../../pesquisa/index.html) | Formulário, estilos e JavaScript do cliente. |
+| [`Gralia_AppsScript.js`](../../pesquisa/Gralia_AppsScript.js) | Código a ser instalado em um arquivo `.gs` do projeto Apps Script. |
+| [`IMPLANTACAO.md`](../../pesquisa/IMPLANTACAO.md) | Configuração, publicação, atualização e testes de aceite. |
 
 Mantenha o guia de implantação na mesma pasta deste README para que os links relativos funcionem. Se adicionar o relatório técnico, os testes e o `package.json` do pacote revisado, preserve a organização desse material e use as instruções de execução do guia.
 
@@ -105,7 +105,7 @@ Para configurar a coleta, é necessário ter acesso de edição à planilha de d
 6. Publique o formulário e faça um envio de teste pelo endereço público.
 7. Localize o identificador retornado na coluna **R — ID da resposta** e confira os dados da linha.
 
-O procedimento detalhado, incluindo permissões, atualização de implantação e tratamento de problemas de CORS, está no **[IMPLANTACAO.md](../../IMPLANTACAO.md)**.
+O procedimento detalhado, incluindo permissões, atualização de implantação e tratamento de problemas de CORS, está no **[IMPLANTACAO.md](../../pesquisa/IMPLANTACAO.md)**.
 
 Salvar o código no editor do Apps Script não atualiza automaticamente uma implantação versionada. Da mesma forma, adicionar este README ao GitHub não configura o Web App nem a planilha.
 

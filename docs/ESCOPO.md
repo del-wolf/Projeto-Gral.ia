@@ -6,7 +6,7 @@ Revisão 1.1 — 04/12/2026. Consolidação da decisão de 17/11/2026 e da espec
 Aluno, professor e reserva de salas/laboratórios. Secretaria futura; biblioteca opcional. Admin técnico mínimo, catálogo, ofertas e matrículas são apoio e não constituem secretaria.
 
 ## Matriz vigente
-A referência funcional é [GRF v4](../prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md). Não renumerar requisitos históricos.
+A referência funcional é [GRF v4](ESPECIFICACAO_GRALIA_v4.md). Não renumerar requisitos históricos.
 
 | Requisito v3 | Correspondência atual | Situação |
 |---|---|---|

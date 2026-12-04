@@ -27,4 +27,4 @@ Itens não executados ou bloqueados: <o quê e por quê>. Não usar aprovação 
 - Limitações ou riscos restantes:
 - Como reproduzir o comportamento:
 
-Este arquivo é um modelo manual. Ele não está instalado como template automático do GitHub. Integração e eventual publicação são decisões separadas.
+O GitHub preenche a descrição de novos PRs com o [modelo do repositório](../../.github/pull_request_template.md). Use o roteiro detalhado acima quando a mudança envolver contratos, migrações ou uma atividade de aprendizado.
