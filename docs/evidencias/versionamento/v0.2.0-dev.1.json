@@ -1,0 +1,72 @@
+{
+  "versao": "v0.2.0-dev.1",
+  "commit": "168515253e72953d030b9c9ec2b13831ca1321dc",
+  "data": "2026-12-04",
+  "publicacao": "https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47445671986",
+  "integracao_continua": "https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47445673353",
+  "ambiente": "GitHub Pages, modo de demonstração com dados fictícios no armazenamento local do Chromium. Fluxos executados em sessão isolada. Recursos públicos obtidos por HTTPS com verificação do certificado pelo sistema.",
+  "navegador": "Chromium 158.0.8127.0",
+  "resultado": "aprovado",
+  "verificacoes": [
+    "Página do projeto abre na raiz",
+    "Demonstração publicada carrega sob o caminho relativo",
+    "Professor lança zero e a média passa a 5,50 na demo",
+    "Reserva persiste após recarga e pode ser cancelada na demo",
+    "Aluno A consulta a nota zero após entrar e recarregar o boletim",
+    "Aluno B vê sua oferta de Banco de Dados na demo",
+    "Página pública cabe em 360 px",
+    "Formulário histórico abre no endereço próprio, sem envio de respostas"
+  ],
+  "erros_javascript": [],
+  "arquivos_conferidos_com_o_git": [
+    {
+      "caminho": "index.html",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/",
+      "status_http": 200,
+      "bytes": 3688,
+      "sha256": "85eac0d2a12bc139ec3bca90f34772d0ffc8571a076ed2077cdcbbf2e8482ed8"
+    },
+    {
+      "caminho": "demonstracao/index.html",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/",
+      "status_http": 200,
+      "bytes": 521,
+      "sha256": "71ad8e7abd94b07e58366519c448d492a1a3e449c71b6e0cbf59ad0c63ad7f99"
+    },
+    {
+      "caminho": "pesquisa/index.html",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/pesquisa/",
+      "status_http": 200,
+      "bytes": 41282,
+      "sha256": "421cd5921891af96f15d5e16d4ec0fcd8ccd9401c7bff329d151897587662958"
+    },
+    {
+      "caminho": "site/projeto.css",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/site/projeto.css",
+      "status_http": 200,
+      "bytes": 3855,
+      "sha256": "a700c19c61be10afa1a1da98716fee04438a12381f319d596cd71b24a53848e1"
+    },
+    {
+      "caminho": "site/disciplinas.webp",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/site/disciplinas.webp",
+      "status_http": 200,
+      "bytes": 40694,
+      "sha256": "9bd3e5e3d789816a2fecaa85403afb50729133340b90aabffd944f5709d5ba38"
+    },
+    {
+      "caminho": "demonstracao/assets/index-BfPmOROX.js",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/assets/index-BfPmOROX.js",
+      "status_http": 200,
+      "bytes": 357284,
+      "sha256": "18084eaa695a3d05858cfa2680a93bcf79014a2ed86a4e9b2d07287042518f08"
+    },
+    {
+      "caminho": "demonstracao/assets/index-fE5JwNoX.css",
+      "url": "https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/assets/index-fE5JwNoX.css",
+      "status_http": 200,
+      "bytes": 23065,
+      "sha256": "61900db7b8b2fa8ceea58136f190297e3d893e5a3111e86fcbd65013de2dee53"
+    }
+  ]
+}

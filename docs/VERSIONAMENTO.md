@@ -27,6 +27,10 @@ Na preparação do PR #2, o Vitest aprovou **36 de 36 testes**. O ESLint, a conf
 
 O Chromium executou oito verificações na cópia local dos arquivos do Pages. Entre elas, o professor lançou nota zero, o aluno correto leu a nota após recarregar o boletim, uma reserva persistiu e pôde ser cancelada, e a página coube em uma tela de 360 px. O navegador abriu o formulário histórico sem enviar respostas. Esses resultados descrevem o ambiente de demonstração. A validação de Auth e das permissões em um projeto Supabase tem [roteiro próprio](TESTES_SUPABASE_E2E.md).
 
+Após o merge, o GitHub criou a [pré-versão v0.2.0-dev.1](https://github.com/del-wolf/Projeto-Gral.ia/releases/tag/v0.2.0-dev.1) no [commit 1685152](https://github.com/del-wolf/Projeto-Gral.ia/commit/168515253e72953d030b9c9ec2b13831ca1321dc). A [verificação da versão](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47445673353) e a [publicação no Pages](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47445671986) terminaram com sucesso. As oito verificações também passaram no Chromium com os arquivos obtidos do endereço público por HTTPS.
+
+[Baixar o resumo para a banca em PDF](evidencias/versionamento/Gralia_Evidencias_de_Versionamento.pdf) · [Resultados do navegador e identificação dos arquivos publicados](evidencias/versionamento/v0.2.0-dev.1.json)
+
 ## Reproduzir a consulta no Git
 
 Execute na raiz de um clone. O histórico do formulário acompanha sua mudança de pasta.
