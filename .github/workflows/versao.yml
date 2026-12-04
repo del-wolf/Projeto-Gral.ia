@@ -1,0 +1,95 @@
+name: Verificar e registrar versão
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Testar aplicação e conferir versão
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.versao.outputs.version }}
+      publicar: ${{ steps.versao.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Comparar o manifesto com o último estado da main
+        id: versao
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          version=$(node scripts/verificar-versao.mjs)
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          publicar=false
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            anterior=''
+            if [[ -n "$BEFORE" && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+              git cat-file -e "$BEFORE^{commit}"
+              if git cat-file -e "$BEFORE:package.json" 2>/dev/null; then
+                anterior=$(git show "$BEFORE:package.json" | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')
+              fi
+            fi
+            if [[ "$anterior" != "$version" ]]; then publicar=true; fi
+          fi
+          printf 'publicar=%s\n' "$publicar" >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build:supabase
+      - run: npm run build:pages
+      - name: Comparar os arquivos do site com a compilação
+        run: |
+          git diff --exit-code -- demonstracao/
+          test -z "$(git ls-files --others --exclude-standard -- demonstracao/)"
+
+  publicar:
+    name: Vincular tag e notas ao commit integrado
+    needs: verificar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verificar.outputs.publicar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.verificar.outputs.version }}
+    steps:
+      - name: Registrar a versão no GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .ref")
+          if [[ -n "$ref" ]]; then
+            alvo=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            if [[ "$alvo" != "$GITHUB_SHA" ]]; then
+              echo "A tag $tag já identifica outro commit." >&2
+              exit 1
+            fi
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          fi
+          raiz="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          notas="$RUNNER_TEMP/notas.md"
+          {
+            printf 'Versão %s do Gral.ia.\n\n' "$VERSION"
+            printf 'A demonstração pública usa dados fictícios no navegador.\n\n'
+            printf '[Commit integrado](%s/commit/%s) · [Histórico de versões](%s/blob/%s/CHANGELOG.md) · [Evidências do projeto](%s/blob/%s/docs/VERSIONAMENTO.md)\n' "$raiz" "$GITHUB_SHA" "$raiz" "$GITHUB_SHA" "$raiz" "$GITHUB_SHA"
+          } > "$notas"
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Gral.ia $tag" --notes-file "$notas")
+          if [[ "$VERSION" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$tag" "${args[@]}"
