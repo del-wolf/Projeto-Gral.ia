@@ -10,7 +10,7 @@ O primeiro incremento entrega o lançamento de notas via Supabase e sua leitura 
 | P3 | Professor lança a nota e o aluno a consulta no boletim | Codex nos dados, Antigravity na tela e Igor em um trecho do teste | Conta docente vinculada grava uma nota, o aluno correto lê zero após recarga, outro aluno tem acesso restrito e outro docente tem a escrita negada. Verificar o resultado com sessões Supabase distintas. |
 | P4 | Frequência e vínculos conferidos | Mesma divisão | Pendente não vira presença; docente apenas na própria oferta; dados e erros coerentes |
 | P5 | Reserva e cancelamento validados em conjunto | Codex no banco; Antigravity na interação; Igor no caso | Conflito atômico, adjacência, fuso, preservação de dados no erro e duas sessões reais no teste de concorrência |
-| P6 | Acessibilidade e CI da base concluídas no escopo declarado | Igor + agentes conforme área | Ensaio manual; workflow na raiz Git adaptado ao subdiretório; execução real dos jobs; documentação das lacunas |
+| P6 | Acessibilidade e CI da base concluídas no escopo declarado | Igor + agentes conforme área | Ensaio manual; verificação na raiz do repositório; execução real dos jobs; documentação das lacunas |
 
 P2 trata uma lacuna registrada no estado da implementação; não supõe ausência do adaptador ou necessidade de outro backend. Não criar contas reais de alunos. Os runners Supabase atuais exigem instância local descartável; registrar o bloqueio se o computador não comportar a stack e planejar executor apropriado.
 

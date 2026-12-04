@@ -4,15 +4,15 @@
 
 Igor desenvolve e aprende com apoio de dois agentes: Antigravity na interface e Codex no backend e no banco. O trabalho começa localmente, no mesmo computador, pelo VS Code/terminal e pelo Antigravity. Igor escolhe prioridades, implementa parte das tarefas, verifica o comportamento e decide a integração.
 
-O desenvolvimento do produto segue o [AGENTS.md da raiz Git](../../../AGENTS.md). Este guia detalha o trabalho local. Igor e os agentes coordenam mudanças por Git, contratos e passagens de tarefa versionadas.
+O desenvolvimento do produto segue o [AGENTS.md da raiz Git](../../AGENTS.md). Este guia detalha o trabalho local. Igor e os agentes coordenam mudanças por Git, contratos e passagens de tarefa versionadas.
 
 ## Base real do projeto
 
-A referência inspecionada é a branch codex/gralia-fontes-v0.1.0, commit e589d0c86931ac8a0b17a9fdc8d6caeacfa15e41, pasta prototipo-gralia. A main contém o coletor da pesquisa; não é a base atual da aplicação acadêmica.
+A branch de integração é `main`. O pacote está na raiz. Os fontes históricos da versão 0.1.0 podem ser consultados no [commit da distribuição](https://github.com/del-wolf/Projeto-Gral.ia/commit/e589d0c86931ac8a0b17a9fdc8d6caeacfa15e41).
 
 O código existente já contém React/TypeScript/Vite, domínio, adaptadores demo/Supabase, migrações e testes. A proposta é continuar essa implementação. O estado observado em rodadas anteriores está em [STATUS_IMPLEMENTACAO](../STATUS_IMPLEMENTACAO.md); não foi reexecutado nesta proposta.
 
-O [README da aplicação](../../README.md) e a [revisão do download](../REVISAO_DOWNLOAD.md) registram um alerta de antivírus ligado ao ZIP anterior. Para executar aquela distribuição de fontes, a tarefa P0 precisa verificar a situação do alerta. A leitura do código, o desenho do contrato e a preparação de mudanças podem prosseguir.
+O [guia de execução](../EXECUCAO.md) e a [revisão do download](../REVISAO_DOWNLOAD.md) registram um alerta de antivírus ligado ao ZIP anterior. Para executar aquela distribuição de fontes, a tarefa P0 precisa verificar a situação do alerta. A leitura do código, o desenho do contrato e a preparação de mudanças podem prosseguir.
 
 A entrega inclui Professor, Aluno e Reserva de Salas e Laboratórios, com os cadastros e vínculos necessários. Secretaria fica para uma etapa futura e Biblioteca é opcional. Capacitor para Android entra após a validação do núcleo web. Regras acadêmicas da massa de teste exigem confirmação institucional antes de serem adotadas como política do CEDUP.
 
@@ -59,7 +59,7 @@ Usar [CONTRATO_MODELO](CONTRATO_MODELO.md). Conferir app/src/domain/types.ts e o
 
 ## Organização dos arquivos e das instruções
 
-| Caminho relativo a prototipo-gralia | Responsabilidade |
+| Caminho a partir da raiz do repositório | Responsabilidade |
 | --- | --- |
 | app/src/App.tsx, app/src/components/, app/src/styles.css | Antigravity, com divisão explícita do arquivo se necessário |
 | app/src/domain/ | Codex no contrato/regra; Igor pode assumir um exercício identificado |
@@ -69,26 +69,25 @@ Usar [CONTRATO_MODELO](CONTRATO_MODELO.md). Conferir app/src/domain/types.ts e o
 | fixtures/ | Alteração coordenada com contrato, testes e versão dos dados |
 | package.json, package-lock.json, configurações e contratos públicos | Um autor por tarefa; os demais registram a necessidade |
 | docs/pipeline/ | Tarefas, passagens, prompts e aprendizado |
-| [AGENTS.md da aplicação](../../AGENTS.md) | Encaminha para as instruções da raiz Git e identifica a pasta de execução dos comandos. |
-| [AGENTS.md da raiz Git](../../../AGENTS.md) | Regras de desenvolvimento compartilhadas por Codex, Antigravity e Igor. |
+| [AGENTS.md da raiz Git](../../AGENTS.md) | Regras de desenvolvimento compartilhadas por Codex, Antigravity e Igor. |
 
 Abra a raiz do repositório no Codex e no Antigravity. Use as [instruções de início de sessão](INSTRUCOES_PARA_AGENTES.md) para conferir o guia carregado e começar pelo fluxo de notas. Indique ao agente os caminhos da tarefa, do contrato e da passagem a cada troca.
 
 ## Git e trabalho local
 
-Enquanto a main abriga a pesquisa, parta de uma branch com os fontes da aplicação. O nome gralia nos exemplos abaixo é uma proposta de branch de integração. Confira as referências existentes com git branch -a antes de iniciar a funcionalidade.
+Parta de `origin/main` atualizado. Abra uma branch por funcionalidade e indique no PR o requisito, os arquivos e o teste pertinente.
 
 Comece com uma branch de funcionalidade, edição em turnos e uma PR para a base de integração escolhida por Igor. Cada PR reúne um comportamento revisável, com commits pequenos.
 
 Quando houver segurança no fluxo, usar um checkout para Igor e dois worktrees para edição paralela. Worktrees são pastas separadas do mesmo repositório, cada uma com sua branch. Trocar a branch de uma pasta compartilhada não isola dois editores.
 
-Exemplo PowerShell, **somente depois** de a base gralia existir no remoto, o contrato estar integrado e o checkout estar limpo; executar na raiz Git:
+Com o checkout limpo e o contrato combinado, estes comandos criam espaços separados a partir da mesma revisão de `main`.
 
 ~~~powershell
 git fetch origin
-git worktree add -b feat/notas-back ../Gralia-Back origin/gralia
-git worktree add -b feat/notas-front ../Gralia-Front origin/gralia
-git switch -c feat/notas-igor origin/gralia
+git worktree add -b feat/notas-back ../Gralia-Back origin/main
+git worktree add -b feat/notas-front ../Gralia-Front origin/main
+git switch -c feat/notas-igor origin/main
 git worktree list
 ~~~
 
@@ -144,13 +143,9 @@ Migrações entram no Git e são aplicadas no ambiente de desenvolvimento/teste 
 
 Testes automatizados de acessibilidade são complementados por teclado, foco e leitor de tela. Manter as metas WCAG/eMAG e minimização de dados do projeto, com dados sintéticos. Não declarar conformidade integral por um build ou auditoria automática.
 
-## CI: correção de localização antes de ativar
+## Verificação contínua
 
-Foi encontrado prototipo-gralia/.github/workflows/verify.yml. No repositório atual ele fica dentro de uma subpasta. GitHub Actions descobre workflows em **.github/workflows na raiz do repositório**.
-
-A tarefa de CI deve levar e adaptar esse workflow para a raiz: working-directory de comandos, cache-dependency-path do lockfile, caminhos dos artefatos, gatilhos e filtros do app. Evitar executar o mesmo workflow em duas localizações após a promoção. A proposta atual documenta essa correção; não ativa o workflow.
-
-As suítes web/demo e PostgreSQL existentes são um começo. Auth/API Supabase precisam de job/ambiente próprios, preparados e verificados. Configurar checks obrigatórios só depois de uma execução real bem-sucedida e de confirmar os recursos disponíveis na conta GitHub. CI valida o código; publicação exige uma decisão explícita de Igor.
+Os comandos de qualidade partem da raiz. Ao registrar evidência de CI, identifique o workflow, seu resultado e o SHA verificado. Testes de navegador, SQL e Auth/API medem comportamentos diferentes. Consulte o [guia de execução](../EXECUCAO.md).
 
 ## Quando uma tarefa está pronta
 

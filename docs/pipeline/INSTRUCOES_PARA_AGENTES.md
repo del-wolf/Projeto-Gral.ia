@@ -1,6 +1,6 @@
 # Iniciar uma sessão de desenvolvimento do Gral.ia
 
-Abra a raiz do repositório nos dois produtos. O [AGENTS.md da raiz](../../../AGENTS.md) reúne as instruções comuns, as responsabilidades e os critérios de aceite. Se abrir só a pasta da aplicação, o [guia local](../../AGENTS.md) leva ao mesmo documento. Para conferir o contexto, peça que o agente identifique a branch, o guia lido e o trecho da tarefa reservado a Igor.
+Abra a raiz do repositório nos dois produtos. O [AGENTS.md da raiz](../../AGENTS.md) reúne as instruções comuns, as responsabilidades e os critérios de aceite. Para conferir o contexto, peça que o agente identifique a branch, o guia lido e o trecho da tarefa reservado a Igor.
 
 ## Primeira sessão com o Codex
 

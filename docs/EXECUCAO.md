@@ -1,15 +1,13 @@
-> **Entrega de fontes para revisão.** O ZIP anterior foi bloqueado pelo antivírus do usuário. A causa ainda não foi identificada; não há conclusão de falso positivo. Esta pasta apresenta arquivos-fonte abertos para inspeção no GitHub, sem builds, dependências instaladas ou anexos de evidências. Não desative a proteção nem libere o pacote anterior. Não execute `npm ci`, scripts ou builds enquanto o alerta não for identificado; os comandos abaixo são apenas referência técnica. A identificação do alerta continua pendente.
+# Executar e testar o Gral.ia
 
-> Os relatórios e as capturas citados abaixo pertencem à execução anterior e não estão incluídos nesta entrega de fontes. A base de código da aplicação foi mantida byte a byte; mudanças desta distribuição se limitam à documentação. Veja `docs/REVISAO_DOWNLOAD.md`.
+Abra a pasta que contém `package.json`. Os comandos são executados na raiz do repositório. O modo de demonstração usa contas fictícias e armazenamento do navegador. O modo integrado usa a sessão Supabase e as permissões do PostgreSQL.
 
-# Gral.ia
-
-Gral.ia é o sistema acadêmico de Igor Felipe Wolff, do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva. Para desenvolver o produto, comecem pelo [AGENTS.md na raiz do repositório](../AGENTS.md). Esta distribuição reúne a base React e TypeScript, a demonstração local e o adaptador Supabase. A demonstração usa dados fictícios. As convenções de notas, frequência e reservas documentam o comportamento desta base.
+O arquivo ZIP distribuído anteriormente teve um alerta de antivírus cuja causa permanece pendente. A análise e as orientações específicas daquela cópia estão na [revisão do download](REVISAO_DOWNLOAD.md).
 
 ## Abrir no Windows e VS Code
 
 1. Instale Node.js **24 LTS** (ambiente verificado: 24.22.1; npm 11.9.0) e o VS Code.
-2. Extraia o projeto em uma pasta, por exemplo `C:\Projetos\Gralia`. Abra essa pasta no VS Code, a que contém este `README.md` e `package.json`.
+2. Clone o repositório no seu computador e abra a raiz do clone no VS Code.
 3. No terminal PowerShell integrado, execute:
 
 ```powershell
@@ -68,7 +66,7 @@ npx supabase start
 npx supabase db reset --no-seed
 ```
 
-O reset acima apaga o banco **local deste projeto** e aplica as migrações. Não use `--remote`. A CLI 3.1.0 usa destino local por padrão e não possui a antiga flag `--local`. Essa preparação só se aplica à instância descartável que você confirmou; nunca aponte o processo para produção. Depois provisione as cinco contas sintéticas com `supabase/tools/provision-local.mjs`, conforme [o roteiro do backend](supabase/tests/README.md); a ferramenta exige URL loopback, `GRALIA_TEST_PUBLISHABLE_KEY`, `GRALIA_TEST_SERVICE_ROLE_KEY`, `GRALIA_TEST_PASSWORD` e confirmação `GRALIA_TEST_ALLOW_PROVISION=LOCAL_DISPOSABLE_ONLY`. A chave administrativa fica apenas no executor. Os templates de reserva usam a sessão do professor e o instante fornecido pelo backend, com conversão America/Sao_Paulo. Copie somente URL/chave pública para `.env.local` e use `npm run dev:supabase`.
+O reset acima apaga o banco **local deste projeto** e aplica as migrações. Não use `--remote`. A CLI 3.1.0 usa destino local por padrão e não possui a antiga flag `--local`. Essa preparação só se aplica à instância descartável que você confirmou; nunca aponte o processo para produção. Depois provisione as cinco contas sintéticas com `supabase/tools/provision-local.mjs`, conforme [o roteiro do backend](../supabase/tests/README.md); a ferramenta exige URL loopback, `GRALIA_TEST_PUBLISHABLE_KEY`, `GRALIA_TEST_SERVICE_ROLE_KEY`, `GRALIA_TEST_PASSWORD` e confirmação `GRALIA_TEST_ALLOW_PROVISION=LOCAL_DISPOSABLE_ONLY`. A chave administrativa fica apenas no executor. Os templates de reserva usam a sessão do professor e o instante fornecido pelo backend, com conversão America/Sao_Paulo. Copie somente URL/chave pública para `.env.local` e use `npm run dev:supabase`.
 
  O JSON da fixture não é um seed SQL nem contém usuários Auth provisionados. Prepare um ambiente descartável e vincule as contas sintéticas conforme a documentação do backend. Aluno/docente acadêmico pode existir antes da conta.
 
@@ -93,11 +91,11 @@ Ausência de configuração produz erro claro. Falha de Auth, sessão ou rede n�
 
 Não mantenha outro servidor na porta **4173** durante E2E. O executor inicia o Vite nessa porta, aguarda HTTP e encerra o processo ao terminar, inclusive em falhas. Relatórios JSON/JUnit, log do Vite e screenshots vão para `docs/evidencias/`. O navegador padrão é o Electron do Cypress. Se a instalação do binário foi bloqueada ou interrompida, execute `npx cypress install` e `npx cypress verify`; esses comandos usam a versão fixada localmente.
 
-O teste `test:db` exige Docker Desktop/daemon com contêineres Linux e baixa inicialmente `postgres:17.6-bookworm`. Ele cria um contêiner de nome único, sem rede, portas ou volumes, aplica o bootstrap de teste, migrações e fixtures e remove apenas esse contêiner ao terminar. Não recebe URL e não acessa bancos remotos. As cinco identidades usam papéis e sujeitos JWT simulados no PostgreSQL, sem BYPASSRLS na operação protegida; isso testa SQL/RLS/concorrência, sem validar Supabase Auth/GoTrue/JWT assinado/API HTTP. Veja [preparação e testes do backend](supabase/tests/README.md).
+O teste `test:db` exige Docker Desktop/daemon com contêineres Linux e baixa inicialmente `postgres:17.6-bookworm`. Ele cria um contêiner de nome único, sem rede, portas ou volumes, aplica o bootstrap de teste, migrações e fixtures e remove apenas esse contêiner ao terminar. Não recebe URL e não acessa bancos remotos. As cinco identidades usam papéis e sujeitos JWT simulados no PostgreSQL, sem BYPASSRLS na operação protegida; isso testa SQL/RLS/concorrência, sem validar Supabase Auth/GoTrue/JWT assinado/API HTTP. Veja [preparação e testes do backend](../supabase/tests/README.md).
 
 Para verificar Auth/API reais com as cinco contas provisionadas, existe também `node supabase/tests/http.mjs`. Ele aceita apenas loopback e usa `GRALIA_TEST_SUPABASE_URL`, `GRALIA_TEST_PUBLISHABLE_KEY` pública e `GRALIA_TEST_PASSWORD` sintética no terminal; recusa chave administrativa para provar RLS e não reinicia os dados. Execute sobre a fixture limpa, antes de uma matrícula válida alterar o par-alvo, ou prepare uma nova rodada local independente. Essa ferramenta tem relatório próprio e está bloqueada nesta entrega por falta da stack Supabase completa em execução.
 
-A suíte `test:e2e:supabase` aceita somente a stack local descartável, recusando destinos remotos. Ela exige no ambiente do terminal `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `GRALIA_TEST_SERVICE_ROLE_KEY` (somente Node), `GRALIA_TEST_PASSWORD` sintética com pelo menos 12 caracteres e `GRALIA_DISPOSABLE_LOCAL=LOCAL_DISPOSABLE_ONLY`. **A confirmação autoriza restaurar a fixture antes de cada caso: registros das 15 tabelas da aplicação nesse banco local são apagados.** Contas Auth sintéticas são criadas/atualizadas por ferramenta administrativa; ações e asserções usam sessões próprias, sem service role para provar RLS. Não use um ambiente com dados a preservar. O roteiro completo está em [TESTES_SUPABASE_E2E](docs/TESTES_SUPABASE_E2E.md). No PowerShell, configure variáveis com `$env:NOME="valor"`; `.env.local` não configura as tarefas Node. Nenhuma chave administrativa entra na build ou no `config.env` do Cypress.
+A suíte `test:e2e:supabase` aceita somente a stack local descartável, recusando destinos remotos. Ela exige no ambiente do terminal `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `GRALIA_TEST_SERVICE_ROLE_KEY` (somente Node), `GRALIA_TEST_PASSWORD` sintética com pelo menos 12 caracteres e `GRALIA_DISPOSABLE_LOCAL=LOCAL_DISPOSABLE_ONLY`. **A confirmação autoriza restaurar a fixture antes de cada caso: registros das 15 tabelas da aplicação nesse banco local são apagados.** Contas Auth sintéticas são criadas/atualizadas por ferramenta administrativa; ações e asserções usam sessões próprias, sem service role para provar RLS. Não use um ambiente com dados a preservar. O roteiro completo está em [TESTES_SUPABASE_E2E](TESTES_SUPABASE_E2E.md). No PowerShell, configure variáveis com `$env:NOME="valor"`; `.env.local` não configura as tarefas Node. Nenhuma chave administrativa entra na build ou no `config.env` do Cypress.
 
 ## Estrutura e evidências
 
@@ -106,16 +104,10 @@ A suíte `test:e2e:supabase` aceita somente a stack local descartável, recusand
 - `supabase/`: migrações, ferramentas e testes de banco.
 - `cypress/`: suítes de navegador demo e integrada.
 - `docs/`: especificação, decisões, roteiro de validação, estado da implementação e evidências.
-- `.github/workflows/verify.yml`: checks web, Cypress demo e PostgreSQL descartável reproduzíveis, sem publicação.
+- O workflow original da base 0.1.0 está no [arquivo histórico](historico/verify-v0.1.0.yml).
 
-Consulte [STATUS_IMPLEMENTACAO](docs/STATUS_IMPLEMENTACAO.md) para marcos e resultados efetivamente observados, [VALIDACAO](docs/VALIDACAO.md) para o roteiro e [VERSOES_E_FONTES](docs/VERSOES_E_FONTES.md) para versões e fontes oficiais. Os casos de teste originais em `docs/CASOS_DE_TESTE_GRALIA.md` descrevem o planejamento; não devem ser interpretados como relatórios de execução. Os registros novos estão em `docs/evidencias/`.
+Consulte [STATUS_IMPLEMENTACAO](STATUS_IMPLEMENTACAO.md) para marcos e resultados efetivamente observados, [VALIDACAO](VALIDACAO.md) para o roteiro e [VERSOES_E_FONTES](VERSOES_E_FONTES.md) para versões e fontes oficiais. Os casos de teste originais em `docs/CASOS_DE_TESTE_GRALIA.md` descrevem o planejamento; não devem ser interpretados como relatórios de execução. Os executores gravam relatórios locais em `docs/evidencias/`.
 
-## Validação desta entrega
+## Evidências por ambiente
 
-Executado em Linux: typecheck, lint e builds dos dois modos aprovados; **36 testes Vitest, 15 testes Cypress demo e 44 testes PostgreSQL aprovados**, incluindo CT-GR-001/002 e concorrência real no banco. Relatórios JSON/JUnit, logs e screenshots reais estão em `docs/evidencias/`; os caminhos finais e escopos estão em [STATUS_IMPLEMENTACAO](docs/STATUS_IMPLEMENTACAO.md). Os testes SQL usam sujeitos JWT simulados; Auth/API Supabase completos estão **bloqueados** por falta de espaço para as imagens da stack. Windows, leitor de tela, zoom manual e APK não foram executados.
-
-## Limites desta rodada
-
-A demo não prova RLS nem segurança de servidor. Integração só pode ser considerada validada após Auth, API, persistência, permissões e concorrência reais no ambiente identificado. Resultados bloqueados ou não executados estão registrados separadamente; build concluída não substitui esses ensaios.
-
-As metas WCAG 2.2 AA/eMAG 3.1 incluem teclado, foco, semântica, contraste e reflow; auditoria axe não certifica conformidade integral. Leitor de tela e zoom manual têm roteiro e status próprios. Não há APK/Android validado, deploy, upload real, secretaria, biblioteca, financeiro, fórum, push, IA ou integração institucional. Não foram importados dados pessoais do CSV antigo nem resultados de testes históricos.
+O [registro da base 0.1.0](STATUS_IMPLEMENTACAO.md) descreve as execuções anteriores em Linux e identifica os anexos históricos. A integração com Auth e API, a acessibilidade manual e o Android exigem evidências próprias. Para cada nova execução, registre a versão, a identidade sintética, o ambiente e o resultado.

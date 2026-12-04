@@ -1,48 +1,42 @@
 # Gral.ia — Portal acadêmico
 
-Projeto Integrador do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva, Lages/SC. O Gral.ia complementa os sistemas institucionais existentes, sem substituir seus registros oficiais.
+O Gral.ia reúne disciplinas, materiais, notas, frequência e reserva de espaços em um portal para alunos e professores. É o Projeto Integrador de **Igor Felipe Wolff**, do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva, em Lages/SC. A proposta complementa os registros oficiais da instituição.
 
-## Escopo da entrega final
+[Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Escopo aprovado](docs/ESCOPO.md) · [Histórico de commits](https://github.com/del-wolf/Projeto-Gral.ia/commits/main/)
 
-- **Aluno:** disciplinas vinculadas, materiais, notas, frequência, agenda e consulta de espaços.
-- **Professor:** ofertas atribuídas, materiais, avaliações, notas, frequência e reservas.
-- **Reserva de salas e laboratórios:** disponibilidade, criação e cancelamento de reservas próprias pelo professor; prevenção atômica de conflitos.
+## Entrega do projeto
 
-Cadastros, ofertas, matrículas e permissões são infraestrutura de apoio; o administrador técnico não constitui um módulo de secretaria. Secretaria fica para evolução futura; biblioteca é opcional, fora do aceite obrigatório.
+| Área | O que atende |
+| --- | --- |
+| Aluno | Consulta disciplinas, materiais, notas, frequência, agenda e disponibilidade de salas. |
+| Professor | Acompanha suas ofertas de disciplina, publica materiais e registra avaliações, notas e frequência. |
+| Reserva de salas e laboratórios | Permite ao professor criar e cancelar suas reservas. O banco aplica a regra de conflito entre horários da mesma sala. |
 
-## Aplicação e documentação
+Turmas, ofertas, matrículas e permissões sustentam essas três áreas. Secretaria está prevista para uma etapa futura. Biblioteca é opcional. O Android com Capacitor vem após a validação do núcleo web.
 
-A aplicação está em [prototipo-gralia/](./prototipo-gralia/), com React, TypeScript, Vite, Supabase Auth, PostgreSQL e Cypress. Vitest e testes SQL complementam a qualidade. Capacitor é a etapa Android posterior à validação do núcleo web.
+## Código e execução
 
-- [README da aplicação](./prototipo-gralia/README.md)
-- [Especificação funcional v4 (GRF)](./prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md)
-- [Decisões técnicas](./prototipo-gralia/docs/DECISOES.md)
-- [Instruções dos agentes](./AGENTS.md)
-- [Consolidação de escopo](./docs/ESCOPO.md)
+| Caminho | Conteúdo |
+| --- | --- |
+| [app/src](app/src/) | Interface em React e TypeScript, regras de domínio e adaptadores de dados. |
+| [supabase](supabase/) | PostgreSQL, migrações SQL, políticas de acesso por linha e testes de banco. |
+| [cypress](cypress/) | Testes de navegador nos modos de demonstração e integrado. Os testes unitários com Vitest acompanham os fontes. |
+| [docs](docs/) | Requisitos, decisões, testes e documentação acadêmica. |
+| [pesquisa](pesquisa/) | Coletor histórico de UX e integração com Apps Script. |
 
-Use Node 24.x e npm 11+. Para iniciar a demonstração com dados fictícios, após conferir as instruções de instalação:
+Use Node 24.x e npm 11 ou superior. A partir da raiz do clone, abra a demonstração local com dados fictícios.
 
 ```sh
-cd prototipo-gralia
 npm ci
 npm run dev:demo
 ```
 
-O modo integrado utiliza `npm run dev:supabase` e exige configuração própria. A demo não comprova autenticação, RLS ou concorrência no servidor. Consulte o README da aplicação para testes, configuração e limitações; não trate requisitos aprovados como resultados de testes.
+Para o modo integrado, configure a URL e a chave publicável da sua instância de desenvolvimento e use `npm run dev:supabase`. O projeto guarda as migrações e o código de integração no Git. Credenciais e registros individuais ficam nos ambientes apropriados. [Guia de execução e testes](docs/EXECUCAO.md) · [Roteiro de integração com Supabase](docs/TESTES_SUPABASE_E2E.md)
 
-## Pesquisa e discovery
+## Desenvolvimento e evidências
 
-O formulário histórico continua preservado na raiz, inclusive para manter sua publicação existente.
+A branch de integração é `main`. Cada mudança indica o requisito ou problema, os arquivos afetados, a verificação realizada e o ambiente usado. Igor trabalha com o Codex no domínio e no banco e com o Antigravity na interface. [AGENTS.md](AGENTS.md) · [Especificação GRF v4](docs/ESPECIFICACAO_GRALIA_v4.md) · [Decisões técnicas](docs/DECISOES.md)
 
-- [Documentação do coletor de pesquisa](./docs/pesquisa/README_COLETOR.md)
-- [Formulário](./index.html)
-- [Apps Script](./Gralia_AppsScript.js)
-- [Guia de implantação do coletor](./IMPLANTACAO.md)
+O registro de testes identifica o que foi observado na demonstração, no PostgreSQL local e na integração com Auth e API. WCAG 2.2 AA, eMAG e proteção de dados orientam a implementação e as verificações. [Estado da implementação](docs/STATUS_IMPLEMENTACAO.md)
 
-A coleta investigou também gestão e biblioteca; esses perfis de pesquisa não ampliam o escopo obrigatório do produto.
-
-## Contribuições e rastreabilidade
-
-Consulte AGENTS.md antes de editar. Registre decisões, alterações, ambiente de teste e resultados por commit. Não publique dados acadêmicos reais, respostas identificáveis, tokens ou chaves privadas.
-
-As metas de acessibilidade WCAG 2.2 AA/eMAG e os requisitos de proteção de dados exigem verificação, não constituem certificação.
+A pesquisa de UX que originou o projeto segue disponível em seu próprio endereço. [Formulário](https://del-wolf.github.io/Projeto-Gral.ia/pesquisa/) · [Documentação do coletor](docs/pesquisa/README_COLETOR.md)

@@ -5,8 +5,8 @@ O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no 
 ## Ao iniciar uma tarefa
 
 1. Abram a raiz do repositório no Antigravity e no VS Code ou terminal do Codex. Confiram a branch e as alterações locais com `git status --short --branch` e identifiquem o commit com `git rev-parse --short HEAD`. Preservem o trabalho que já estiver em andamento.
-2. O pacote da aplicação está em `prototipo-gralia/`, nome histórico da pasta. Os caminhos de código e comandos npm abaixo partem dela. Se o checkout mostrar apenas o coletor da pesquisa e o Apps Script, localizem a branch com o [package.json da aplicação](prototipo-gralia/package.json).
-3. Consultem primeiro o [cânone consolidado](docs/ESCOPO.md). Em conflito, a decisão expressa do autor prevalece; a especificação GRF v4 é a referência funcional e os RFs antigos são históricos. Consultem as [decisões técnicas](prototipo-gralia/docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
+2. A branch principal é `main`. A raiz do repositório contém o [package.json](package.json), o frontend em `app/`, o backend em `supabase/` e a documentação em `docs/`. Executem os comandos npm a partir dessa raiz. O coletor de pesquisa está em `pesquisa/`.
+3. Consultem primeiro o [cânone consolidado](docs/ESCOPO.md). Em conflito, a decisão expressa do autor prevalece; a especificação GRF v4 é a referência funcional e os RFs antigos são históricos. Consultem as [decisões técnicas](docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
 
 ## Escopo da entrega
 
@@ -26,7 +26,7 @@ Turmas, ofertas, cadastros e matrículas dão suporte aos três módulos. O admi
 | **Antigravity** | Lidera a interface React e TypeScript em `app/src/App.tsx`, `app/src/components/` e `app/src/styles.css`. Consome `Repository`. Implementa os estados de carregamento, vazio, erro e sucesso. Se a tela precisar de outro campo ou comportamento, combina a mudança de contrato com o Codex. |
 | **Igor** | Escolhe o comportamento, implementa um trecho combinado e revisa o resultado. Enquanto Igor escreve esse trecho, os agentes avançam nos demais arquivos. Expliquem o porquê da mudança, deem pistas durante a prática e revisem a tentativa. Forneçam a solução completa do exercício quando Igor pedir. |
 
-Para uma tarefa entre as duas frentes, registrem o comportamento esperado, os arquivos de cada responsável e como comprovar a persistência. Usem o [cartão da tarefa](prototipo-gralia/docs/pipeline/TAREFA_MODELO.md) e o [modelo de contrato](prototipo-gralia/docs/pipeline/CONTRATO_MODELO.md). No mesmo checkout, editem em turnos. Em paralelo, usem branches em worktrees distintas. Coordenem migrações e testes que escrevem na mesma instância de banco.
+Para uma tarefa entre as duas frentes, registrem o comportamento esperado, os arquivos de cada responsável e como comprovar a persistência. Usem o [cartão da tarefa](docs/pipeline/TAREFA_MODELO.md) e o [modelo de contrato](docs/pipeline/CONTRATO_MODELO.md). No mesmo checkout, editem em turnos. Em paralelo, usem branches em worktrees distintas. Coordenem migrações e testes que escrevem na mesma instância de banco.
 
 ## Primeira entrega funcional
 
@@ -49,14 +49,14 @@ Depois, verifiquem **frequência** por aula e matrícula, incluindo a pendência
 
 ## Verificação e passagem de tarefa
 
-Usem Node 24.x e npm 11 ou superior. Antes de executar a distribuição de fontes anterior, consultem no [README da aplicação](prototipo-gralia/README.md) a orientação sobre o [alerta de antivírus do ZIP](prototipo-gralia/docs/REVISAO_DOWNLOAD.md). A leitura e a edição dos fontes podem começar de imediato. Em uma base preparada, instalem as dependências com `npm ci`. Usem `npm run dev:supabase` no desenvolvimento integrado ou `npm run dev:demo` para trabalhar na interface com dados fictícios.
+Usem Node 24.x e npm 11 ou superior. Antes de executar a distribuição de fontes anterior, consultem no [README da aplicação](docs/EXECUCAO.md) a orientação sobre o [alerta de antivírus do ZIP](docs/REVISAO_DOWNLOAD.md). A leitura e a edição dos fontes podem começar de imediato. Em uma base preparada, instalem as dependências com `npm ci`. Usem `npm run dev:supabase` no desenvolvimento integrado ou `npm run dev:demo` para trabalhar na interface com dados fictícios.
 
 | O que mudou | Como verificar |
 | --- | --- |
 | TypeScript, domínio ou componentes | `npm run typecheck`, `npm run lint` e `npm run test:unit` (Vitest). |
 | Fluxo de tela | `npm run test:e2e:demo` (Cypress). Para acessibilidade, verifiquem também por teclado e leitor de tela conforme a mudança. |
 | Banco, permissões ou concorrência | `npm run test:db` com PostgreSQL descartável via Docker. |
-| Auth e persistência integrada | `npm run build:supabase` e `npm run test:e2e:supabase` com sessões reais de teste. A suíte recompõe os dados da instância local descartável. Sigam o [roteiro integrado](prototipo-gralia/docs/TESTES_SUPABASE_E2E.md). |
+| Auth e persistência integrada | `npm run build:supabase` e `npm run test:e2e:supabase` com sessões reais de teste. A suíte recompõe os dados da instância local descartável. Sigam o [roteiro integrado](docs/TESTES_SUPABASE_E2E.md). |
 | Apenas documentação | Revisem o diff, os links, os caminhos e os comandos citados. |
 
-Ao alterar matrículas, preservem os [casos CT-GR-001 e CT-GR-002](prototipo-gralia/docs/CASOS_DE_TESTE_GRALIA.md). Na [passagem de tarefa](prototipo-gralia/docs/pipeline/PASSAGEM_MODELO.md), informem branch, commit, arquivos alterados, comportamento entregue, teste executado, resultado e próxima ação. Identifiquem o ambiente de cada evidência. Registrem o motivo de qualquer teste bloqueado ou não executado. Para concluir uma integração, comprovem o fluxo com Auth e API em sessões dos perfis envolvidos. Igor decide o merge e a publicação.
+Ao alterar matrículas, preservem os [casos CT-GR-001 e CT-GR-002](docs/CASOS_DE_TESTE_GRALIA.md). Na [passagem de tarefa](docs/pipeline/PASSAGEM_MODELO.md), informem branch, commit, arquivos alterados, comportamento entregue, teste executado, resultado e próxima ação. Identifiquem o ambiente de cada evidência. Registrem o motivo de qualquer teste bloqueado ou não executado. Para concluir uma integração, comprovem o fluxo com Auth e API em sessões dos perfis envolvidos. Igor decide o merge e a publicação.
