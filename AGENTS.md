@@ -1,0 +1,62 @@
+# Gral.ia — instruções de desenvolvimento para Codex e Antigravity
+
+O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no CEDUP Renato Ramos da Silva, em Lages. Igor é o autor, programa junto com os agentes e decide o que integrar. Usem português brasileiro na interface, na documentação e nas passagens de tarefa.
+
+## Ao iniciar uma tarefa
+
+1. Abram a raiz do repositório no Antigravity e no VS Code ou terminal do Codex. Confiram a branch e as alterações locais com `git status --short --branch` e identifiquem o commit com `git rev-parse --short HEAD`. Preservem o trabalho que já estiver em andamento.
+2. O pacote da aplicação está em `prototipo-gralia/`, nome histórico da pasta. Os caminhos de código e comandos npm abaixo partem dela. Se o checkout mostrar apenas o coletor da pesquisa e o Apps Script, localizem a branch com o [package.json da aplicação](prototipo-gralia/package.json).
+3. Consultem as [decisões técnicas](prototipo-gralia/docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](prototipo-gralia/docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
+
+## Escopo da entrega
+
+| Módulo obrigatório | O que a pessoa deve conseguir fazer |
+| --- | --- |
+| **Professor** | Acessar as próprias ofertas de disciplina, publicar materiais e registrar avaliações, notas e frequência dos alunos vinculados. |
+| **Aluno** | Consultar suas disciplinas, materiais, notas, frequência e agenda. Reconhecer uma nota zero, uma falta e um lançamento pendente. |
+| **Reserva de Salas e Laboratórios** | O aluno consulta disponibilidade. O professor cria reservas e cancela as próprias. Os detalhes do solicitante ficam restritos aos perfis autorizados. |
+
+Turmas, ofertas, cadastros e matrículas dão suporte aos três módulos. O administrador técnico configura vínculos. O acesso a notas e frequência cabe aos perfis pedagógicos autorizados. Secretaria fica para uma etapa futura. Biblioteca é opcional. A adaptação Android com Capacitor vem após a validação do núcleo web.
+
+## Responsabilidades
+
+| Quem | Onde trabalha e o que entrega |
+| --- | --- |
+| **Codex** | Lidera domínio, autenticação, persistência e banco. Mantém `Repository` em `app/src/domain/types.ts`, as regras em `app/src/domain/rules.ts`, os adaptadores em `app/src/data/` e as migrações e testes em `supabase/`. Informa ao frontend as entradas, o retorno, as permissões e os erros de cada operação. |
+| **Antigravity** | Lidera a interface React e TypeScript em `app/src/App.tsx`, `app/src/components/` e `app/src/styles.css`. Consome `Repository`. Implementa os estados de carregamento, vazio, erro e sucesso. Se a tela precisar de outro campo ou comportamento, combina a mudança de contrato com o Codex. |
+| **Igor** | Escolhe o comportamento, implementa um trecho combinado e revisa o resultado. Enquanto Igor escreve esse trecho, os agentes avançam nos demais arquivos. Expliquem o porquê da mudança, deem pistas durante a prática e revisem a tentativa. Forneçam a solução completa do exercício quando Igor pedir. |
+
+Para uma tarefa entre as duas frentes, registrem o comportamento esperado, os arquivos de cada responsável e como comprovar a persistência. Usem o [cartão da tarefa](prototipo-gralia/docs/pipeline/TAREFA_MODELO.md) e o [modelo de contrato](prototipo-gralia/docs/pipeline/CONTRATO_MODELO.md). No mesmo checkout, editem em turnos. Em paralelo, usem branches em worktrees distintas. Coordenem migrações e testes que escrevem na mesma instância de banco.
+
+## Primeira entrega funcional
+
+**O professor lança uma nota e o aluno correto a vê no boletim depois de recarregar a página.** Em `app/src/components/Academic.tsx`, a tela chama `repo.save('notas', …)`. O adaptador em `app/src/data/supabase.ts` confirma a gravação antes da releitura. Os casos existentes em `cypress/e2e/supabase.cy.ts` cobrem matrículas. Estendam a cobertura ao fluxo de notas com Supabase Auth e corrijam as falhas encontradas.
+
+1. **Codex** verifica a política da tabela `notas` e o vínculo docente–oferta. Prepara contas sintéticas para testar a leitura e a escrita com a sessão de cada perfil.
+2. **Antigravity** acompanha o lançamento no diário e a leitura no boletim. Exibe sucesso após a confirmação do banco e conserva o valor digitado quando há erro. Zero e pendência devem ter apresentações distintas.
+3. **Igor** pode assumir a asserção de que a nota zero continua visível após recarregar o boletim. O Codex aponta os dados do cenário e o Antigravity indica o elemento acessível que identifica a nota.
+
+**Aceite da entrega.** `PROF-A` lança zero para `ALUNO-A` em uma avaliação pendente de `OF-PWEB-3A`. Em uma sessão independente, `ALUNO-A` recarrega o boletim e lê zero. `ALUNO-B` não recebe esse registro e o banco rejeita a escrita de `PROF-B`, docente de outra oferta. Confirmem esses quatro resultados no modo integrado.
+
+Depois, verifiquem **frequência** por aula e matrícula, incluindo a pendência. Para **reservas**, usem duas sessões tentando reservar a mesma sala no mesmo intervalo. Apenas uma reserva deve persistir. Horários adjacentes devem ser aceitos e o cancelamento deve liberar o intervalo. Armazenem os instantes em UTC e exibam em `America/Sao_Paulo`.
+
+## Regras de implementação
+
+- **Arquitetura.** Usem React, TypeScript e Vite com os componentes e estilos existentes. O frontend usa o cliente Supabase para autenticação e acesso à API de dados. O PostgreSQL persiste os registros e executa as funções SQL chamadas por RPC. Node.js atende às ferramentas de desenvolvimento. A arquitetura dispensa uma API própria.
+- **Permissões e dados.** A identidade vem da sessão autenticada. Apliquem permissões no PostgreSQL por meio de grants e políticas de segurança por linha (RLS). Criem novas migrações para evoluir o esquema preservando os dados existentes. Garantam no banco a unicidade de matrículas e a exclusão de reservas sobrepostas.
+- **LGPD e ambientes.** Coletem apenas os dados pessoais necessários à operação. Usem registros fictícios em desenvolvimento, testes e capturas. Nos clientes web e Android, usem a chave publicável. Mantenham credenciais administrativas fora do Git, dos logs e de variáveis `VITE_`. Restrinjam fixtures, seleção fictícia de perfil e reset à build de demonstração. Na demo, o reset limpa só as chaves do Gral.ia. No modo integrado, uma falha de conexão deve aparecer como erro.
+- **Interface e acessibilidade.** Reutilizem os componentes, os tokens dos temas claro e escuro e os ativos aprovados da marca, inclusive a gralha-azul quando pertinente. Para WCAG 2.2 AA e eMAG 3.1, verifiquem teclado, foco visível, rótulos, mensagens de erro, contraste e leitura em tela estreita nos dois temas.
+
+## Verificação e passagem de tarefa
+
+Usem Node 24.x e npm 11 ou superior. Antes de executar a distribuição de fontes anterior, consultem no [README da aplicação](prototipo-gralia/README.md) a orientação sobre o [alerta de antivírus do ZIP](prototipo-gralia/docs/REVISAO_DOWNLOAD.md). A leitura e a edição dos fontes podem começar de imediato. Em uma base preparada, instalem as dependências com `npm ci`. Usem `npm run dev:supabase` no desenvolvimento integrado ou `npm run dev:demo` para trabalhar na interface com dados fictícios.
+
+| O que mudou | Como verificar |
+| --- | --- |
+| TypeScript, domínio ou componentes | `npm run typecheck`, `npm run lint` e `npm run test:unit` (Vitest). |
+| Fluxo de tela | `npm run test:e2e:demo` (Cypress). Para acessibilidade, verifiquem também por teclado e leitor de tela conforme a mudança. |
+| Banco, permissões ou concorrência | `npm run test:db` com PostgreSQL descartável via Docker. |
+| Auth e persistência integrada | `npm run build:supabase` e `npm run test:e2e:supabase` com sessões reais de teste. A suíte recompõe os dados da instância local descartável. Sigam o [roteiro integrado](prototipo-gralia/docs/TESTES_SUPABASE_E2E.md). |
+| Apenas documentação | Revisem o diff, os links, os caminhos e os comandos citados. |
+
+Ao alterar matrículas, preservem os [casos CT-GR-001 e CT-GR-002](prototipo-gralia/docs/CASOS_DE_TESTE_GRALIA.md). Na [passagem de tarefa](prototipo-gralia/docs/pipeline/PASSAGEM_MODELO.md), informem branch, commit, arquivos alterados, comportamento entregue, teste executado, resultado e próxima ação. Identifiquem o ambiente de cada evidência. Registrem o motivo de qualquer teste bloqueado ou não executado. Para concluir uma integração, comprovem o fluxo com Auth e API em sessões dos perfis envolvidos. Igor decide o merge e a publicação.
