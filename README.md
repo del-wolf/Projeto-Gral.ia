@@ -2,7 +2,7 @@
 
 O Gral.ia reúne disciplinas, materiais, notas, frequência e reserva de espaços em um portal para alunos e professores. É o Projeto Integrador de **Igor Felipe Wolff**, do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva, em Lages/SC. A proposta complementa os registros oficiais da instituição.
 
-[Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Escopo aprovado](docs/ESCOPO.md) · [Histórico de commits](https://github.com/del-wolf/Projeto-Gral.ia/commits/main/)
+[Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Abrir demonstração](https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/) · [Evidências para a apresentação](docs/VERSIONAMENTO.md) · [Escopo aprovado](docs/ESCOPO.md)
 
 ## Entrega do projeto
 
@@ -32,6 +32,8 @@ npm run dev:demo
 ```
 
 Para o modo integrado, configure a URL e a chave publicável da sua instância de desenvolvimento e use `npm run dev:supabase`. O projeto guarda as migrações e o código de integração no Git. Credenciais e registros individuais ficam nos ambientes apropriados. [Guia de execução e testes](docs/EXECUCAO.md) · [Roteiro de integração com Supabase](docs/TESTES_SUPABASE_E2E.md)
+
+O GitHub Pages serve os arquivos estáticos da raiz. O comando `npm run build:pages` recompila a demonstração em `demonstracao/`. Essa pasta é versionada para que cada entrega pública possa ser associada aos fontes que a geraram.
 
 ## Desenvolvimento e evidências
 

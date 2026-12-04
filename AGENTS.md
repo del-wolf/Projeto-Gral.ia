@@ -4,7 +4,7 @@ O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no 
 
 ## Ao iniciar uma tarefa
 
-1. Abram a raiz do repositório no Antigravity e no VS Code ou terminal do Codex. Confiram a branch e as alterações locais com `git status --short --branch` e identifiquem o commit com `git rev-parse --short HEAD`. Preservem o trabalho que já estiver em andamento.
+1. No Codex e no Antigravity, abram o mesmo repositório. Na versão web, selecionem a branch da tarefa e confiram o último commit. No VS Code ou terminal, usem `git status --short --branch` e `git rev-parse --short HEAD`. Preservem o trabalho que já estiver em andamento.
 2. A branch principal é `main`. A raiz do repositório contém o [package.json](package.json), o frontend em `app/`, o backend em `supabase/` e a documentação em `docs/`. Executem os comandos npm a partir dessa raiz. O coletor de pesquisa está em `pesquisa/`.
 3. Consultem primeiro o [cânone consolidado](docs/ESCOPO.md). Em conflito, a decisão expressa do autor prevalece; a especificação GRF v4 é a referência funcional e os RFs antigos são históricos. Consultem as [decisões técnicas](docs/DECISOES.md) e, quando houver um requisito `GRF`, localizem-no na [especificação funcional](docs/ESPECIFICACAO_GRALIA_v4.md). Reaproveitem o código que atende ao requisito. Uma regra dos dados de exemplo só vira política institucional quando confirmada pelo CEDUP.
 
@@ -60,3 +60,5 @@ Usem Node 24.x e npm 11 ou superior. Antes de executar a distribuição de fonte
 | Apenas documentação | Revisem o diff, os links, os caminhos e os comandos citados. |
 
 Ao alterar matrículas, preservem os [casos CT-GR-001 e CT-GR-002](docs/CASOS_DE_TESTE_GRALIA.md). Na [passagem de tarefa](docs/pipeline/PASSAGEM_MODELO.md), informem branch, commit, arquivos alterados, comportamento entregue, teste executado, resultado e próxima ação. Identifiquem o ambiente de cada evidência. Registrem o motivo de qualquer teste bloqueado ou não executado. Para concluir uma integração, comprovem o fluxo com Auth e API em sessões dos perfis envolvidos. Igor decide o merge e a publicação.
+
+Cada mudança deve deixar um commit que Igor consiga explicar e um PR com os resultados observados. Para uma nova versão, atualizem o pacote, o lockfile e o histórico, executem `npm run verificar:versao` e sigam o [roteiro de evidências](docs/VERSIONAMENTO.md). Ao trabalhar na web, usem o link do PR e o SHA do commit para passar a tarefa ao outro agente.

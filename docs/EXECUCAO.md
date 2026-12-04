@@ -86,6 +86,8 @@ Ausência de configuração produz erro claro. Falha de Auth, sessão ou rede n�
 | `npm run test:e2e:supabase` | Cypress integrado; exige ambiente descartável preparado e variáveis do executor |
 | `npm run test:db` | SQL/RLS/concorrência em PostgreSQL descartável próprio; requer Docker Desktop/daemon |
 | `npm run build:demo` | Conferir tipos e gerar build da demo |
+| `npm run build:pages` | Recriar a demonstração publicada em `demonstracao/`, com caminhos relativos |
+| `npm run verificar:versao` | Conferir a versão do pacote, lockfile e histórico de versões |
 | `npm run build:supabase` | Conferir tipos e gerar build integrada |
 | `npm run preview:demo` | Servir a build demo já gerada |
 
