@@ -121,11 +121,28 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
       if (baseline.total !== fixture.matriculas.length || baseline.activeTarget !== 0) throw new Error('Fixture reiniciada não corresponde à pré-condição dos casos acadêmicos.')
       return { fixtureVersion: fixture.fixture_version, total: baseline.total, activeTarget: baseline.activeTarget, student: 'QA2026001', offer: 'OF-TEST-3A', endpoint: configuration.url, backendClock: backendClock.toISOString(), reservationTemplates: fixture.reservas_templates?.length ?? 0, observedAt: new Date().toISOString() }
     },
-    async browserAdminCredentials() {
+    async browserCredentials(alias) {
       prepared()
-      const identity = fixture.profiles.find(item => item.alias === 'ADMIN-QA')
+      const identity = fixture.profiles.find(item => item.alias === alias)
+      if (!identity) throw new Error('Conta de teste ausente da fixture.')
       // Only the real test user's credentials are returned, never the service key.
       return { email: identity.email_fixture, password: configuration.password }
+    },
+    async otherTeacherGrade() {
+      const client = await authenticated('PROF-B')
+      const assessment = fixture.avaliacoes.find(item => item.titulo === 'A3-PWEB')
+      const enrollment = fixture.matriculas.find(item =>
+        item.aluno_id === target.student && item.oferta_id === assessment.oferta_id)
+      const result = await client.from('notas').insert({
+        matricula_id: enrollment.id, oferta_id: assessment.oferta_id,
+        avaliacao_id: assessment.id, valor: 10,
+      })
+      return { status: result.status, code: result.error?.code ?? null }
+    },
+    async otherStudentGrades() {
+      const client = await authenticated('ALUNO-B')
+      const visible = checked(await client.from('notas').select('avaliacao_id'), 'consultar notas como ALUNO-B')
+      return visible.map(row => fixture.avaliacoes.find(item => item.id === row.avaliacao_id)?.titulo ?? 'desconhecida')
     },
     async independentEnrollmentCount() {
       return counts(await authenticated())
