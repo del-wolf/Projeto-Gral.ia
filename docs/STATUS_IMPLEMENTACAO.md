@@ -2,6 +2,12 @@
 
 A demo Gral.ia está implementada e validada nos fluxos automatizados abaixo. **CT-GR-001 e CT-GR-002 passaram no navegador real da demo**. A entrega inclui também adaptador Supabase e banco SQL testado; **Auth/API Supabase completos permanecem bloqueados**, separados dos resultados locais. Horários reais, UTC e America/Sao_Paulo estão nos relatórios.
 
+## Atualização documental de infraestrutura
+
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+A pré-versão 0.2.0-dev.1 tem publicação de demonstração no GitHub Pages registrada em [VERSIONAMENTO.md](VERSIONAMENTO.md). Os resultados e limitações abaixo referem-se à rodada histórica da base 0.1.0, não ao novo domínio ou aos provedores escolhidos. Nenhuma nova execução de testes foi realizada nesta atualização.
+
 ## Marcos
 
 | Marco | Estado e escopo comprovado |
