@@ -1,6 +1,6 @@
 # Cânone de escopo e consolidação documental
 
-Revisão 1.1 — 04/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
+Revisão 1.2 — 05/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
 
 ## Escopo obrigatório
 Aluno, professor e reserva de salas/laboratórios. Secretaria futura; biblioteca opcional. Admin técnico mínimo, catálogo, ofertas e matrículas são apoio e não constituem secretaria.
@@ -24,7 +24,12 @@ A referência funcional é [GRF v4](ESPECIFICACAO_GRALIA_v4.md). Não renumerar 
 | RF15 (proposto) | — | Alerta de frequência não aprovado |
 
 ## Arquitetura
-React, TypeScript, Vite, Supabase Auth/API, PostgreSQL/RLS, Cypress, Vitest e Git/GitHub. Node para ferramentas; sem API própria obrigatória. Capacitor posterior ao núcleo web. Hospedagem definitiva a validar (não confundir proposta Vercel/Cloudflare com deploy confirmado). O pacote e lockfile determinam versões efetivas. Não usar stack antiga MySQL/Drizzle/tRPC como referência de implementação.
+React, TypeScript, Vite, Supabase Auth/API, PostgreSQL/RLS, Cypress, Vitest e Git/GitHub. Node para ferramentas; sem API própria obrigatória. Capacitor posterior ao núcleo web. O pacote e lockfile determinam versões efetivas. Não usar stack antiga MySQL/Drizzle/tRPC como referência de implementação.
+
+## Infraestrutura e domínio (decisão aprovada)
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+O site oficial previsto é `gralia.com.br`; `app`, `demo`, `staging`, `docs`, `pesquisa` e `status` são subdomínios candidatos, não serviços já ativos. Até validação de DNS/HTTPS, preservar os endereços existentes do GitHub Pages.
 
 ## UX e regras
 Referência visual: pacote UX/UI de 26/11, paleta #102A43, #1D5FA7, #D3A547, #F5F8FC, #17212F; Manrope/Inter e mascote B+C. A adoção efetiva no código requer verificação. F01–F04 são fluxos de produto; D01 é percurso acadêmico de demonstração. Dados sintéticos e seleção fictícia só na demo. Nota pendente não é zero; frequência pendente não é falta. Professor escreve apenas na oferta atribuída; aluno lê apenas seus dados. Reserva deve impedir sobreposição no banco, com intervalos adjacentes permitidos. Aluno consulta disponibilidade sem dados de terceiros. Convenções acadêmicas não são regulamento oficial do CEDUP.
@@ -36,3 +41,4 @@ Decisão expressa do autor > cânone > decisões técnicas e GRF v4 > UX atual >
 - 17/11: secretaria adiada, biblioteca opcional, três módulos obrigatórios.
 - 26/11: fluxogramas e pranchas atualizados para aluno, professor e reservas.
 - 04/12: reconciliação RF/GRF, esclarecimento da infraestrutura técnica, referência visual e separação da pesquisa; atualização do README sem apagar coletor ou código.
+- 05/12: domínio gralia.com.br adquirido pelo autor; Cloudflare Workers Static Assets principal, Vercel secundária e GitHub Pages contingência da demo. Decisão D22; ativação pendente.
