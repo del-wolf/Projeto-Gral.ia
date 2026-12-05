@@ -113,3 +113,9 @@ Consulte [STATUS_IMPLEMENTACAO](STATUS_IMPLEMENTACAO.md) para marcos e resultado
 ## Evidências por ambiente
 
 O [registro da base 0.1.0](STATUS_IMPLEMENTACAO.md) descreve as execuções anteriores em Linux e identifica os anexos históricos. A integração com Auth e API, a acessibilidade manual e o Android exigem evidências próprias. Para cada nova execução, registre a versão, a identidade sintética, o ambiente e o resultado.
+
+## Hospedagem e domínio (D22)
+
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+O GitHub Pages permanece a contingência da demonstração (`npm run build:pages`). A futura tarefa de implantação deve verificar diretório de saída e base de URLs, HTTPS e cabeçalhos, rotas SPA, variáveis públicas por ambiente, origens/redirects Auth, isolamento de dados e rollback. Não trocar endereços públicos antes de verificar o domínio; manter credenciais administrativas fora de `VITE_`. CI/CD e alternância entre provedores ainda exigem validação específica.

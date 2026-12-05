@@ -4,6 +4,12 @@ O Gral.ia reúne disciplinas, materiais, notas, frequência e reserva de espaço
 
 [Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Abrir demonstração](https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/) · [Evidências para a apresentação](docs/VERSIONAMENTO.md) · [Escopo aprovado](docs/ESCOPO.md)
 
+## Domínio e hospedagem
+
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+Os links GitHub Pages acima continuam sendo as referências públicas já registradas até validação do domínio próprio. Consulte [cânone](docs/ESCOPO.md) e [decisão D22](docs/DECISOES.md).
+
 ## Entrega do projeto
 
 | Área | O que atende |

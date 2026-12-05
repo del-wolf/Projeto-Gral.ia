@@ -18,6 +18,12 @@ O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no 
 
 Turmas, ofertas, cadastros e matrículas dão suporte aos três módulos. O administrador técnico configura vínculos. O acesso a notas e frequência cabe aos perfis pedagógicos autorizados. Secretaria fica para uma etapa futura. Biblioteca é opcional. A adaptação Android com Capacitor vem após a validação do núcleo web.
 
+## Infraestrutura e publicação
+
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+Codex e Antigravity devem manter os builds demo e integrado separados. Não modificar DNS, credenciais, ambiente remoto, workflows de publicação ou recursos pagos sem tarefa e autorização específicas. Manter o endereço de contingência, testar rollback e registrar evidências por provedor/ambiente. A escolha não autoriza deploy.
+
 ## Responsabilidades
 
 | Quem | Onde trabalha e o que entrega |
