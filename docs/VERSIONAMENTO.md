@@ -47,3 +47,9 @@ git show --stat 3aba6cae0dba5b58c5be1b820e8fb14c2ed5de98
 Faça commits por mudança que possa ser explicada e revisada. No PR, registre o requisito ou problema, a alteração, o ambiente de teste, o resultado observado e o que falta verificar. O histórico abrange a interface, as regras de domínio, as migrações, os dados sintéticos, os testes, a documentação e os arquivos que publicam a demonstração. Credenciais e respostas individuais da pesquisa ficam fora do Git.
 
 Ao preparar uma versão, atualize `package.json`, `package-lock.json` e o [histórico de versões](../CHANGELOG.md). Recompile a demonstração com `npm run build:pages` quando houver mudanças visíveis. Vincule a tag e as notas de versão ao commit integrado. Consulte o [guia de execução](EXECUCAO.md) para distinguir a evidência da demo, do SQL local e do Supabase integrado.
+
+## Próxima etapa de infraestrutura (D22)
+
+**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+
+A decisão documental não cria versão do software, não substitui as evidências existentes e não comprova implantação. Cada futuro deploy deve identificar commit, digest, provedor, domínio, modo demo/integrado, resultado de smoke tests e procedimento de rollback.
