@@ -2,6 +2,8 @@
 
 Versão documental 4.0 • 15 de novembro de 2026 • Projeto Integrador do CEDUP Renato Ramos da Silva • Igor Felipe Wolff
 
+Nota de atualização de infraestrutura (05/12/2026): **Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional. Os requisitos GRF v4 e os resultados históricos permanecem inalterados.
+
 ## 1 Objetivo e situação desta entrega
 
 Esta especificação substitui o Nexus como referência de desenvolvimento do protótipo Gral.ia. Consolida a stack aprovada, reduz os módulos ao escopo atual e define comportamentos observáveis para os casos de teste da disciplina Qualidade e Teste de Software. O objetivo imediato é permitir que o Codex produza uma aplicação executável no computador do aluno e registre evidências reproduzíveis.
@@ -79,7 +81,7 @@ Biblioteca, empréstimos, multas, secretaria documental, financeiro, gestão de 
 | Operações transacionais | Funções SQL/RPC; Edge Functions apenas quando uma operação exigir privilégio de servidor |
 | Qualidade | Cypress para navegador; Vitest para domínio e componentes; testes SQL/RLS e concorrência |
 | Código e entrega | Git, GitHub e GitHub Actions; npm com package-lock.json |
-| Hospedagem prevista | Cloudflare Pages, conforme diagnóstico; publicar não integra a tarefa de geração local |
+| Hospedagem definida (D22) | gralia.com.br; Cloudflare Workers Static Assets principal; Vercel secundária; GitHub Pages contingência da demo; DNS Cloudflare; Supabase Auth/API e PostgreSQL mantidos. Publicação não integra a tarefa de geração local. |
 | Android | Capacitor depois que a experiência web estiver estável; não confundir configuração com APK validado |
 
 Node.js é ambiente de desenvolvimento e automação. Não reconstruir Express, tRPC, MySQL, Drizzle ou OAuth Manus na nova aplicação. Escolher versões estáveis compatíveis no momento da implementação, conferir a documentação oficial e registrar versões efetivamente instaladas. Não transportar automaticamente todo o package.json antigo.
