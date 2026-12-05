@@ -70,6 +70,11 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
     const rows = checked(result, 'consulta independente de matrículas pela Data API') ?? []
     return { total: rows.length, activeTarget: rows.filter(row => row.aluno_id === target.student && row.oferta_id === target.offer && row.status === 'ativa').length }
   }
+  function enrollmentFor(offerId) {
+    const enrollment = fixture.matriculas.find(item => item.aluno_id === target.student && item.oferta_id === offerId)
+    if (!enrollment) throw new Error('A matrícula do aluno de teste está ausente da oferta.')
+    return enrollment.id
+  }
   return {
     async prepareSupabaseFixture() {
       // Recheck the destructive boundary for every case, before the first mutation.
@@ -131,10 +136,8 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
     async otherTeacherGrade() {
       const client = await authenticated('PROF-B')
       const assessment = fixture.avaliacoes.find(item => item.titulo === 'A3-PWEB')
-      const enrollment = fixture.matriculas.find(item =>
-        item.aluno_id === target.student && item.oferta_id === assessment.oferta_id)
       const result = await client.from('notas').insert({
-        matricula_id: enrollment.id, oferta_id: assessment.oferta_id,
+        matricula_id: enrollmentFor(assessment.oferta_id), oferta_id: assessment.oferta_id,
         avaliacao_id: assessment.id, valor: 10,
       })
       return { status: result.status, code: result.error?.code ?? null }
@@ -143,6 +146,22 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
       const client = await authenticated('ALUNO-B')
       const visible = checked(await client.from('notas').select('avaliacao_id'), 'consultar notas como ALUNO-B')
       return visible.map(row => fixture.avaliacoes.find(item => item.id === row.avaliacao_id)?.titulo ?? 'desconhecida')
+    },
+    async otherTeacherAttendance() {
+      const client = await authenticated('PROF-B')
+      const lesson = fixture.aulas.find(item => item.titulo === 'Aula demonstrativa 3')
+      const result = await client.from('frequencias').insert({
+        matricula_id: enrollmentFor(lesson.oferta_id), oferta_id: lesson.oferta_id,
+        aula_id: lesson.id, status: 'falta',
+      })
+      return { status: result.status, code: result.error?.code ?? null }
+    },
+    async attendanceRecords(alias) {
+      const client = await authenticated(alias)
+      const lesson = fixture.aulas.find(item => item.titulo === 'Aula demonstrativa 3')
+      const result = await client.from('frequencias').select('status')
+        .eq('aula_id', lesson.id).eq('matricula_id', enrollmentFor(lesson.oferta_id))
+      return checked(result, 'consultar frequência por aula e matrícula').map(row => row.status)
     },
     async independentEnrollmentCount() {
       return counts(await authenticated())
