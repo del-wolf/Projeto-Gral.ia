@@ -70,7 +70,7 @@ describe('GRF-11 — reservas com Auth e Data API locais', () => {
             perfil: 'ALUNO-A', sala: 'LAB-02', intervalo_ocupado: '14:00–15:00', motivo_e_nome_docente_visiveis: false,
           },
         },
-        evidencias: ['screenshots/CT-GR-026', 'cypress-junit.xml'],
+        evidencias: [`screenshots/${Cypress.spec.name}/CT-GR-026`, 'cypress-junit.xml'],
       }, { log: false })
     })
   })
