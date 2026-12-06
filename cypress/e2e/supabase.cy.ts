@@ -15,7 +15,7 @@ const login = (alias = 'ADMIN-QA') => {
 const search = () => {
   cy.get('#student-search').clear().type('QA2026001').should('have.value', 'QA2026001')
   cy.contains('button', 'Buscar aluno').click()
-  cy.contains('Aluno Teste A').should('be.visible')
+  cy.contains('.student-result', 'Aluno Teste A').should('be.visible')
 }
 
 beforeEach(() => {
