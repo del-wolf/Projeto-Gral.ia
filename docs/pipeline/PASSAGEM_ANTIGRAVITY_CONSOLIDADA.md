@@ -52,13 +52,14 @@
 | `npm run test:unit` | `161806f` (`feat/interface-nucleo-web`) · Vitest 5.1.0 | Aprovado (36/36) | `rules.test.ts` (22) + `supabase.test.ts` (14) |
 | `npm run build:demo`, `npm run build:supabase` e `npm run build:pages` | `161806f` (`feat/interface-nucleo-web`) · Vite 8.3.8 | Aprovado (saída 0) | Auditoria de `dist/supabase/assets/*.js`: 0 marcadores proibidos; `demonstracao/` sincronizado |
 | `npm run test:e2e:demo` | `161806f` (`feat/interface-nucleo-web`) · Cypress 15.21.2 Electron (`demo`) | Aprovado (20/20: `demo.cy.ts` 18/18 + `keyboard.cy.ts` 2/2) | CT-GR-001, CT-GR-002, P3/P4/P5 com `have.text` compatível com PR #7 e reservas compatíveis com PR #10, cadastros/aluno inativo, reflow 320px multi-tela, teclado e `axe` nas 8 rotas auditadas em claro e escuro |
-| `npm run test:db` / `npm run test:e2e:supabase` | Stack Supabase local / CI integrado (PR #7 e PR #10) | Não executado nesta frente | Coberto pelo workflow `.github/workflows/integracao.yml` nas PRs do Codex |
-| Leitor de tela manual (NVDA/TalkBack) e zoom físico 200% | Navegador/dispositivo real | Não executado | Roteiro em `docs/VALIDACAO.md` |
+| `npm run test:db` / `npm run test:e2e:supabase` | Stack Supabase local descartável (Docker + Auth/Data API) | **Não executado** nesta branch | Motivo: esta frente altera apenas interface/demo sob responsabilidade do Antigravity, o ambiente desta VM não possui stack Supabase local descartável provisionada e o workflow `Verificar e registrar versão` não executa `test:db` nem `test:e2e:supabase`. Resultados isolados das PRs `#7` e `#10` não comprovam a revisão combinada: é obrigatório executar a validação integrada (Auth, Data API e RLS com `ADMIN-QA`, `PROF-A`, `PROF-B`, `ALUNO-A` e `ALUNO-B`) sobre a revisão combinada frontend + backend antes de concluir a integração. |
+| Leitor de tela manual (NVDA/TalkBack) e zoom físico 200% | Navegador/dispositivo real | **Não executado** | Motivo: exige leitor de tela/zoom físico fora do ambiente headless; seguir o roteiro em `docs/VALIDACAO.md`. |
 
 ## Continuidade
 
 - Próxima ação concreta:
-  1. **Igor:** revisar a PR `#9` (`feat/interface-nucleo-web`), confirmar o verde do workflow `Testar aplicação e conferir versão` e decidir a ordem de merge com a PR `#7` (notas/frequência) e a PR `#10` (reservas integradas).
-  2. **Codex:** prosseguir com a conclusão da PR `#10` (`codex/grf-11-reservas`), já validada como compatível com `Rooms.tsx`.
+  1. **Igor:** revisar a PR `#9` (`feat/interface-nucleo-web`), confirmar o verde dos checks e decidir a ordem de merge com a PR `#7` (notas/frequência) e a PR `#10` (reservas integradas).
+  2. **Validação combinada obrigatória (pós-merge de frontend + backend):** executar `npm run test:db` e `npm run test:e2e:supabase` (ou o workflow `.github/workflows/integracao.yml`) sobre a revisão combinada contendo as alterações de interface da PR `#9` e os testes integrados das PRs `#7`/`#10`, comprovando os fluxos de Auth e Data API com as sessões reais dos perfis envolvidos (`PROF-A`, `PROF-B`, `ALUNO-A`, `ALUNO-B` e `ADMIN-QA`) antes de declarar a integração concluída.
+  3. **Codex:** finalizar a PR `#10` (`codex/grf-11-reservas`), já verificada estaticamente como compatível com `Rooms.tsx`.
 - Pré-requisitos: nenhum bloqueio de contrato ou conflito estrutural com `origin/main`, PR `#7` ou PR `#10`.
 - Autoria de edição anterior encerrada: **sim**.
