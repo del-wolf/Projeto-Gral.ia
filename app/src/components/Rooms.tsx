@@ -276,7 +276,14 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
             <h2>Reservar um ambiente</h2>
             <label className="field">
               Ambiente da reserva
-              <select name="sala_id" required defaultValue="">
+              <select
+                name="sala_id"
+                required
+                defaultValue=""
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              >
                 <option value="" disabled>
                   Selecione um ambiente
                 </option>
@@ -291,7 +298,14 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
             </label>
             <label className="field">
               Data da reserva
-              <input name="data" type="date" required />
+              <input
+                name="data"
+                type="date"
+                required
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              />
             </label>
             <div className="grid two">
               <label className="field">
@@ -303,6 +317,9 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                   required
                   aria-invalid={formError ? 'true' : 'false'}
                   aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={() => {
+                    if (formError) setFormError('');
+                  }}
                 />
               </label>
               <label className="field">
@@ -313,12 +330,22 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                   required
                   aria-invalid={formError ? 'true' : 'false'}
                   aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={() => {
+                    if (formError) setFormError('');
+                  }}
                 />
               </label>
             </div>
             <label className="field">
               Motivo da reserva
-              <input name="motivo" required maxLength={200} />
+              <input
+                name="motivo"
+                required
+                maxLength={200}
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              />
             </label>
             <p id={roomHelpId} className="muted small">
               Início futuro e término na mesma data. Os horários são convertidos de {SAO_PAULO_TZ} para UTC. Intervalos

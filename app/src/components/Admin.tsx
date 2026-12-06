@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Repository, SaveData, SaveEntity, State } from '../domain/types';
 import { Button } from './ui/button';
 
@@ -33,6 +33,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const formSession = useRef(0);
   const formErrorId = useId();
 
   const base: Field[] = [{ key: 'nome', label: 'Nome' }];
@@ -106,6 +107,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
 
   async function submit() {
     if (saving) return;
+    const currentForm = formSession.current;
     setSaving(true);
     setFormError('');
     try {
@@ -125,10 +127,13 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
       }
       await repo.save(entity, payload as SaveData);
       await onChange();
-      setValues({});
+      if (currentForm === formSession.current) {
+        setValues({});
+      }
       notify('Cadastro salvo com sucesso.');
     } catch (cause) {
-      if (!onSessionError?.(cause)) {
+      if (onSessionError?.(cause)) return;
+      if (currentForm === formSession.current) {
         const message = cause instanceof Error ? cause.message : 'Não foi possível salvar o cadastro.';
         setFormError(message);
         notify(message, true);
@@ -155,7 +160,9 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
             type="button"
             variant={entity === key ? 'default' : 'secondary'}
             aria-pressed={entity === key}
+            disabled={saving}
             onClick={() => {
+              formSession.current += 1;
               setEntity(key as SaveEntity);
               setValues({});
               setFormError('');
@@ -189,7 +196,10 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                     required
                     aria-invalid={formError ? 'true' : 'false'}
                     aria-describedby={formError ? formErrorId : undefined}
-                    onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))}
+                    onChange={event => {
+                      if (formError) setFormError('');
+                      setValues(current => ({ ...current, [field.key]: event.target.value }));
+                    }}
                   >
                     <option value="">Selecione</option>
                     {field.choices.map(choice => (
@@ -207,7 +217,10 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                     value={values[field.key] ?? ''}
                     aria-invalid={formError ? 'true' : 'false'}
                     aria-describedby={formError ? formErrorId : undefined}
-                    onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))}
+                    onChange={event => {
+                      if (formError) setFormError('');
+                      setValues(current => ({ ...current, [field.key]: event.target.value }));
+                    }}
                   />
                 )}
               </div>
@@ -229,6 +242,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                   variant="secondary"
                   disabled={saving}
                   onClick={() => {
+                    formSession.current += 1;
                     setValues({});
                     setFormError('');
                   }}
@@ -266,7 +280,9 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                   <Button
                     type="button"
                     variant="secondary"
+                    disabled={saving}
                     onClick={() => {
+                      formSession.current += 1;
                       setFormError('');
                       setValues(
                         Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value == null ? '' : String(value)])),

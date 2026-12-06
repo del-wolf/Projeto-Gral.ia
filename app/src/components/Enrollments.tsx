@@ -47,7 +47,8 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
         setSearched(true);
       }
     } catch (cause) {
-      if (current === request.current && !onSessionError?.(cause)) {
+      if (onSessionError?.(cause)) return;
+      if (current === request.current) {
         const message = cause instanceof Error ? cause.message : 'Não foi possível consultar o aluno.';
         setSearchError(message);
         notify(message, true);

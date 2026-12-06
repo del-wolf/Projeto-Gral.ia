@@ -16,6 +16,7 @@ type FormRenderState = {
   error: string;
   errorId: string;
   pending: boolean;
+  clearError: () => void;
 };
 
 function text(form: FormData, key: string): string {
@@ -63,6 +64,9 @@ function EntryForm({
   const lock = useRef(false);
   const [error, setError] = useState('');
   const errorId = useId();
+  const clearError = () => {
+    setError(current => (current ? '' : current));
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,7 +96,7 @@ function EntryForm({
   return (
     <form className="card stack" onSubmit={handleSubmit} aria-label={title} aria-busy={pending}>
       <h3>{title}</h3>
-      {typeof children === 'function' ? children({ error, errorId, pending }) : children}
+      {typeof children === 'function' ? children({ error, errorId, pending, clearError }) : children}
       {error && (
         <p id={errorId} role="alert" className="form-error">
           {error}
@@ -515,7 +519,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                 });
               }}
             >
-              {({ error, errorId }) => (
+              {({ error, errorId, clearError }) => (
                 <>
                   <label className="field">
                     Aluno para nota
@@ -523,7 +527,10 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       name="matricula_id"
                       required
                       defaultValue=""
-                      onChange={event => setGradeEnrollmentId(event.target.value)}
+                      onChange={event => {
+                        setGradeEnrollmentId(event.target.value);
+                        clearError();
+                      }}
                     >
                       <option value="" disabled>
                         Selecione um aluno
@@ -541,7 +548,10 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       name="avaliacao_id"
                       required
                       defaultValue=""
-                      onChange={event => setGradeAssessmentId(event.target.value)}
+                      onChange={event => {
+                        setGradeAssessmentId(event.target.value);
+                        clearError();
+                      }}
                     >
                       <option value="" disabled>
                         Selecione uma avaliação
@@ -572,6 +582,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       required
                       aria-invalid={error ? 'true' : 'false'}
                       aria-describedby={error ? `grade-help ${errorId}` : 'grade-help'}
+                      onChange={clearError}
                     />
                   </label>
                   <p id="grade-help" className="muted">
@@ -625,7 +636,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                 });
               }}
             >
-              {({ error, errorId }) => (
+              {({ error, errorId, clearError }) => (
                 <>
                   <label className="field">
                     Aluno para frequência
@@ -633,7 +644,10 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       name="matricula_id"
                       required
                       defaultValue=""
-                      onChange={event => setAttendanceEnrollmentId(event.target.value)}
+                      onChange={event => {
+                        setAttendanceEnrollmentId(event.target.value);
+                        clearError();
+                      }}
                     >
                       <option value="" disabled>
                         Selecione um aluno
@@ -651,7 +665,10 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       name="aula_id"
                       required
                       defaultValue=""
-                      onChange={event => setAttendanceLessonId(event.target.value)}
+                      onChange={event => {
+                        setAttendanceLessonId(event.target.value);
+                        clearError();
+                      }}
                     >
                       <option value="" disabled>
                         Selecione uma aula
@@ -681,6 +698,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       defaultValue=""
                       aria-invalid={error ? 'true' : 'false'}
                       aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
                     >
                       <option value="" disabled>
                         Selecione P ou F

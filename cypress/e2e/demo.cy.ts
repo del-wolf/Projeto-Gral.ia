@@ -314,6 +314,8 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
     })
     cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
       control('Nota (0 a 10)').clear().type('0')
+      cy.get('[role="alert"]').should('not.exist')
+      control('Nota (0 a 10)').should('have.attr', 'aria-invalid', 'false')
       cy.contains('button', 'Salvar').click()
       cy.get('[role="alert"]').should('be.visible')
       control('Nota (0 a 10)').should('have.value', '0')
@@ -476,13 +478,16 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
     cy.contains('a', 'Cadastros e ofertas').click()
     cy.contains('button', 'Alunos').should('have.attr', 'aria-pressed', 'true')
 
-    // Matrícula duplicada mostra erro inline e preserva os campos preenchidos
+    // Matrícula duplicada mostra erro inline, preserva os campos preenchidos e limpa o erro ao editar
     cy.get('#admin-nome').type('Aluno Duplicado Teste')
     cy.get('#admin-matricula').type('QA2026001')
     cy.get('#admin-status').select('ativo')
     cy.contains('button', 'Salvar cadastro').click()
     cy.get('.form-error[role="alert"]').should('be.visible')
-    cy.get('#admin-nome').should('have.value', 'Aluno Duplicado Teste')
+    cy.get('#admin-nome').should('have.value', 'Aluno Duplicado Teste').and('have.attr', 'aria-invalid', 'true')
+    cy.get('#admin-matricula').type('9')
+    cy.get('.form-error[role="alert"]').should('not.exist')
+    cy.get('#admin-nome').should('have.attr', 'aria-invalid', 'false')
 
     // Inativa QA2026001 e confirma bloqueio explícito em Matrículas
     cy.contains('.record', 'QA2026001').within(() => cy.contains('button', 'Editar').click())
@@ -515,7 +520,7 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
     cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(321))
   })
 
-  it('CT-GR-039 axe verifica 100% das rotas nos temas claro e escuro', () => {
+  it('CT-GR-039 axe verifica todas as rotas auditadas nos temas claro e escuro', () => {
     const auditA11y = (context: string) => {
       cy.checkA11y(
         undefined,
@@ -528,45 +533,62 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
         },
       )
     }
-    const toggleTheme = (expected: 'light' | 'dark') => {
+    const toggleTheme = (expected: 'light' | 'dark', authenticated = true) => {
       cy.get('button[aria-label="Alternar tema"]').click()
       cy.get('html').should('have.attr', 'data-theme', expected)
       const surfaceRgb = expected === 'dark' ? 'rgb(23, 41, 59)' : 'rgb(255, 255, 255)'
       const textRgb = expected === 'dark' ? 'rgb(237, 243, 252)' : 'rgb(23, 33, 47)'
-      cy.contains('button', 'Sair').should('have.css', 'background-color', surfaceRgb).and('have.css', 'color', textRgb)
+      cy.get('button[aria-label="Alternar tema"]')
+        .should('have.css', 'background-color', surfaceRgb)
+        .and('have.css', 'color', textRgb)
+      if (authenticated) {
+        cy.contains('button', 'Sair').should('have.css', 'background-color', surfaceRgb).and('have.css', 'color', textRgb)
+      }
     }
     cy.injectAxe()
     auditA11y('entrada-claro')
+    toggleTheme('dark', false)
+    auditA11y('entrada-escuro')
+    toggleTheme('light', false)
+
     login()
     cy.contains('h1', 'Olá,').should('be.visible')
     auditA11y('home-admin-claro')
+    toggleTheme('dark')
+    auditA11y('home-admin-escuro')
+
     cy.contains('a', 'Matrículas').click()
     cy.contains('h1', 'Matrículas').should('be.visible')
     search()
-    auditA11y('matriculas-claro')
-    toggleTheme('dark')
     auditA11y('matriculas-escuro')
     cy.screenshot('CT-GR-039/matricula-tema-escuro', { capture: 'fullPage' })
+    toggleTheme('light')
+    auditA11y('matriculas-claro')
+
     cy.contains('a', 'Cadastros e ofertas').click()
     cy.contains('h1', 'Cadastros e ofertas').should('be.visible')
-    auditA11y('cadastros-escuro')
-    toggleTheme('light')
     auditA11y('cadastros-claro')
+    toggleTheme('dark')
+    auditA11y('cadastros-escuro')
     cy.contains('button', 'Sair').click()
 
     login('PROF-A')
     cy.contains('a', 'Minhas disciplinas').click()
     cy.contains('h1', 'Minhas disciplinas').should('be.visible')
-    auditA11y('disciplinas-prof-claro')
-    toggleTheme('dark')
     auditA11y('disciplinas-prof-escuro')
+    toggleTheme('light')
+    auditA11y('disciplinas-prof-claro')
+
     cy.contains('a', 'Salas e laboratórios').click()
     cy.contains('h1', 'Salas e laboratórios').should('be.visible')
-    auditA11y('salas-escuro')
-    toggleTheme('light')
     auditA11y('salas-claro')
+    toggleTheme('dark')
+    auditA11y('salas-escuro')
+
     cy.contains('a', 'Ajuda e privacidade').click()
     cy.contains('h1', 'Ajuda e privacidade').should('be.visible')
+    auditA11y('ajuda-escuro')
+    toggleTheme('light')
     auditA11y('ajuda-claro')
     cy.contains('button', 'Sair').click()
 

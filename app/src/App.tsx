@@ -52,59 +52,74 @@ export default function App() {
   const [resetOpen, setResetOpen] = useState(false);
   const heading = useRef<HTMLDivElement>(null);
   const [online, setOnline] = useState(navigator.onLine);
+  const sessionEpochRef = useRef(0);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
 
   const notify = (text: string, error = false) => setStatus({ text, error });
 
-  function handleSessionError(cause: unknown): boolean {
+  function advanceSessionEpoch(): number {
+    sessionEpochRef.current += 1;
+    setSessionEpoch(sessionEpochRef.current);
+    return sessionEpochRef.current;
+  }
+
+  function handleSessionError(cause: unknown, expectedEpoch = sessionEpochRef.current): boolean {
     if (!isSessionInvalid(cause)) return false;
+    if (expectedEpoch !== sessionEpochRef.current) return true;
+    advanceSessionEpoch();
     setData(null);
     setProfile(null);
     notify(errorMessage(cause, 'Sua sessão não é válida. Entre novamente para continuar.'), true);
     return true;
   }
 
+  const onSessionError = (cause: unknown) => handleSessionError(cause, sessionEpoch);
+
   async function refresh() {
+    const epoch = sessionEpochRef.current;
     try {
       const current = await repo.session();
+      if (epoch !== sessionEpochRef.current) return;
       if (!current) {
-        setProfile(null);
-        setData(null);
-        return;
+        const invalidError = Object.assign(new Error('Sua sessão não é válida. Entre novamente para continuar.'), {
+          code: 'SESSION_INVALID',
+        });
+        handleSessionError(invalidError, epoch);
+        throw invalidError;
       }
       const snapshot = await repo.read();
+      if (epoch !== sessionEpochRef.current) return;
       setProfile(current);
       setData(snapshot);
     } catch (cause) {
-      if (handleSessionError(cause)) return;
+      handleSessionError(cause, epoch);
       throw cause;
     }
   }
 
   useEffect(() => {
     let active = true;
+    const epoch = sessionEpochRef.current;
     repo
       .session()
       .then(async current => {
+        if (!active || epoch !== sessionEpochRef.current) return;
         if (!current) {
-          if (active) {
-            setProfile(null);
-            setData(null);
-          }
+          setProfile(null);
+          setData(null);
           return;
         }
         const snapshot = await repo.read();
-        if (active) {
+        if (active && epoch === sessionEpochRef.current) {
           setProfile(current);
           setData(snapshot);
         }
       })
       .catch(cause => {
-        if (!active) return;
-        if (isSessionInvalid(cause)) {
-          setProfile(null);
-          setData(null);
+        if (!active || epoch !== sessionEpochRef.current) return;
+        if (!handleSessionError(cause, epoch)) {
+          notify(errorMessage(cause), true);
         }
-        notify(errorMessage(cause), true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -148,6 +163,7 @@ export default function App() {
 
   async function signIn(form: HTMLFormElement) {
     if (pending) return;
+    const epoch = advanceSessionEpoch();
     setPending(true);
     setStatus({ text: '', error: false });
     const formData = new FormData(form);
@@ -157,13 +173,15 @@ export default function App() {
         email: String(formData.get('email') ?? ''),
         password: String(formData.get('password') ?? ''),
       });
+      if (epoch !== sessionEpochRef.current) return;
       const snapshot = await repo.read();
+      if (epoch !== sessionEpochRef.current) return;
       setProfile(signedProfile);
       setData(snapshot);
       location.hash = '/inicio';
       notify('');
     } catch (cause) {
-      if (!handleSessionError(cause)) notify(errorMessage(cause), true);
+      if (!handleSessionError(cause, epoch)) notify(errorMessage(cause), true);
     } finally {
       setPending(false);
     }
@@ -173,6 +191,7 @@ export default function App() {
     setPending(true);
     try {
       await repo.signOut();
+      advanceSessionEpoch();
       setData(null);
       setProfile(null);
       location.hash = '/inicio';
@@ -188,6 +207,7 @@ export default function App() {
     setPending(true);
     try {
       await repo.reset?.();
+      advanceSessionEpoch();
       setData(null);
       setProfile(null);
       setResetOpen(false);
@@ -202,12 +222,13 @@ export default function App() {
 
   async function retryLoad() {
     if (retrying) return;
+    const epoch = sessionEpochRef.current;
     setRetrying(true);
     try {
       await refresh();
       notify('');
     } catch (cause) {
-      notify(errorMessage(cause), true);
+      if (!handleSessionError(cause, epoch)) notify(errorMessage(cause), true);
     } finally {
       setRetrying(false);
     }
@@ -506,7 +527,7 @@ export default function App() {
                       state={data}
                       onChange={refresh}
                       notify={notify}
-                      onSessionError={handleSessionError}
+                      onSessionError={onSessionError}
                     />
                   ) : (
                     <Admin
@@ -514,7 +535,7 @@ export default function App() {
                       state={data}
                       onChange={refresh}
                       notify={notify}
-                      onSessionError={handleSessionError}
+                      onSessionError={onSessionError}
                     />
                   )
                 ) : (
@@ -528,7 +549,7 @@ export default function App() {
                   profile={profile}
                   onChange={refresh}
                   notify={notify}
-                  onSessionError={handleSessionError}
+                  onSessionError={onSessionError}
                 />
               ) : page === 'salas' ? (
                 <Rooms
@@ -537,7 +558,7 @@ export default function App() {
                   profile={profile}
                   onChange={refresh}
                   notify={notify}
-                  onSessionError={handleSessionError}
+                  onSessionError={onSessionError}
                 />
               ) : page === 'ajuda' ? (
                 <section className="card stack">
