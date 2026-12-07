@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFile } from 'node:fs/promises'
+import { checkReservationRace } from './reservas-e2e.mjs'
 
 const confirmation = 'LOCAL_DISPOSABLE_ONLY'
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -36,6 +37,9 @@ const options = {
 function partsAt(date) {
   return Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date).filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]))
 }
+function dateAfter(localDay, days) {
+  return new Date(Date.UTC(localDay.year, localDay.month - 1, localDay.day + days)).toISOString().slice(0, 10)
+}
 function localToUtc(date, time) {
   const [year, month, day] = date.split('-').map(Number)
   const [hour, minute] = time.split(':').map(Number)
@@ -52,7 +56,7 @@ function localToUtc(date, time) {
 export function createSupabaseTasks(configuration, fixturePath = 'fixtures/gralia_seed_contract.json') {
   let ready = false
   let fixture
-  const target = { student: undefined, offer: undefined }
+  const target = { student: undefined, offer: undefined, reservationDate: undefined }
   const service = createClient(configuration.url, configuration.serviceKey, options)
   const fixtureTables = ['profiles', 'alunos', 'professores', 'periodos', 'turmas', 'disciplinas', 'ofertas_disciplina', 'matriculas', 'avaliacoes', 'notas', 'aulas', 'frequencias', 'materiais', 'salas']
   const deleteOrder = ['reservas', 'notas', 'frequencias', 'materiais', 'avaliacoes', 'aulas', 'matriculas', 'ofertas_disciplina', 'disciplinas', 'turmas', 'periodos', 'alunos', 'professores', 'salas', 'profiles']
@@ -69,6 +73,11 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
     const result = await client.from('matriculas').select('id,aluno_id,oferta_id,status')
     const rows = checked(result, 'consulta independente de matrículas pela Data API') ?? []
     return { total: rows.length, activeTarget: rows.filter(row => row.aluno_id === target.student && row.oferta_id === target.offer && row.status === 'ativa').length }
+  }
+  function enrollmentFor(offerId) {
+    const enrollment = fixture.matriculas.find(item => item.aluno_id === target.student && item.oferta_id === offerId)
+    if (!enrollment) throw new Error('A matrícula do aluno de teste está ausente da oferta.')
+    return enrollment.id
   }
   return {
     async prepareSupabaseFixture() {
@@ -104,13 +113,14 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
       const backendClock = new Date(health.headers.get('date') ?? '')
       if (!health.ok || Number.isNaN(backendClock.valueOf())) throw new Error('Backend não forneceu relógio válido para completar os templates de reservas.')
       const localDay = partsAt(backendClock)
+      target.reservationDate = dateAfter(localDay, 2)
       for (const template of fixture.reservas_templates ?? []) {
         const owner = fixture.profiles.find(item => item.id === template.solicitante_profile_id)
         if (!owner || template.status !== 'ativa') throw new Error('Template de reserva inválido na fixture.')
         const actor = createClient(configuration.url, configuration.publicKey, options)
         try {
           checked(await actor.auth.signInWithPassword({ email: owner.email_fixture, password: configuration.password }), 'autenticar docente para reserva base')
-          const date = new Date(Date.UTC(localDay.year, localDay.month - 1, localDay.day + template.offset_dias)).toISOString().slice(0, 10)
+          const date = dateAfter(localDay, template.offset_dias)
           checked(await actor.rpc('reservar_sala', { p_sala_id: template.sala_id, p_inicio: localToUtc(date, template.inicio_local), p_fim: localToUtc(date, template.fim_local), p_motivo: template.motivo }), 'restaurar template de reserva com token docente')
         } finally { await actor.auth.signOut({ scope: 'local' }) }
       }
@@ -121,11 +131,48 @@ export function createSupabaseTasks(configuration, fixturePath = 'fixtures/grali
       if (baseline.total !== fixture.matriculas.length || baseline.activeTarget !== 0) throw new Error('Fixture reiniciada não corresponde à pré-condição dos casos acadêmicos.')
       return { fixtureVersion: fixture.fixture_version, total: baseline.total, activeTarget: baseline.activeTarget, student: 'QA2026001', offer: 'OF-TEST-3A', endpoint: configuration.url, backendClock: backendClock.toISOString(), reservationTemplates: fixture.reservas_templates?.length ?? 0, observedAt: new Date().toISOString() }
     },
-    async browserAdminCredentials() {
+    checkReservationRace() {
       prepared()
-      const identity = fixture.profiles.find(item => item.alias === 'ADMIN-QA')
+      const room = fixture.salas.find(item => item.codigo === 'LAB-02' && item.ativa)
+      if (!room) throw new Error('A fixture deve conter LAB-02 ativo para o ensaio de concorrência.')
+      return checkReservationRace({ authenticated, checked, roomId: room.id, date: target.reservationDate, localToUtc })
+    },
+    async browserCredentials(alias) {
+      prepared()
+      const identity = fixture.profiles.find(item => item.alias === alias)
+      if (!identity) throw new Error('Conta de teste ausente da fixture.')
       // Only the real test user's credentials are returned, never the service key.
       return { email: identity.email_fixture, password: configuration.password }
+    },
+    async otherTeacherGrade() {
+      const client = await authenticated('PROF-B')
+      const assessment = fixture.avaliacoes.find(item => item.titulo === 'A3-PWEB')
+      const result = await client.from('notas').insert({
+        matricula_id: enrollmentFor(assessment.oferta_id), oferta_id: assessment.oferta_id,
+        avaliacao_id: assessment.id, valor: 10,
+      })
+      return { status: result.status, code: result.error?.code ?? null }
+    },
+    async otherStudentGrades() {
+      const client = await authenticated('ALUNO-B')
+      const visible = checked(await client.from('notas').select('avaliacao_id'), 'consultar notas como ALUNO-B')
+      return visible.map(row => fixture.avaliacoes.find(item => item.id === row.avaliacao_id)?.titulo ?? 'desconhecida')
+    },
+    async otherTeacherAttendance() {
+      const client = await authenticated('PROF-B')
+      const lesson = fixture.aulas.find(item => item.titulo === 'Aula demonstrativa 3')
+      const result = await client.from('frequencias').insert({
+        matricula_id: enrollmentFor(lesson.oferta_id), oferta_id: lesson.oferta_id,
+        aula_id: lesson.id, status: 'falta',
+      })
+      return { status: result.status, code: result.error?.code ?? null }
+    },
+    async attendanceRecords(alias) {
+      const client = await authenticated(alias)
+      const lesson = fixture.aulas.find(item => item.titulo === 'Aula demonstrativa 3')
+      const result = await client.from('frequencias').select('status')
+        .eq('aula_id', lesson.id).eq('matricula_id', enrollmentFor(lesson.oferta_id))
+      return checked(result, 'consultar frequência por aula e matrícula').map(row => row.status)
     },
     async independentEnrollmentCount() {
       return counts(await authenticated())
