@@ -1,0 +1,64 @@
+name: Testar Supabase local
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'cypress/**'
+      - 'cypress.supabase.config.ts'
+      - 'fixtures/**'
+      - 'supabase/**'
+      - 'scripts/*e2e*.mjs'
+      - 'package*.json'
+      - '.github/workflows/integracao.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  integracao:
+    name: Cypress com Auth, Data API e PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Instalar dependências e o navegador de teste
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install cypress install
+      - name: Iniciar a instância descartável com as migrações deste commit
+        run: npx --no-install supabase start > /dev/null
+      - name: Executar os casos com sessões de contas sintéticas
+        shell: bash
+        env:
+          GRALIA_EVIDENCE_DIR: docs/evidencias/integracao-ci
+          GRALIA_DISPOSABLE_LOCAL: LOCAL_DISPOSABLE_ONLY
+        run: |
+          set -euo pipefail
+          status=$(npx --no-install supabase status --output json)
+          VITE_SUPABASE_URL=$(jq -er '.API_URL' <<< "$status")
+          VITE_SUPABASE_PUBLISHABLE_KEY=$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")
+          GRALIA_TEST_SERVICE_ROLE_KEY=$(jq -er '.SERVICE_ROLE_KEY // .SECRET_KEY' <<< "$status")
+          GRALIA_TEST_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$GRALIA_TEST_SERVICE_ROLE_KEY"
+          echo "::add-mask::$GRALIA_TEST_PASSWORD"
+          export VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY GRALIA_TEST_SERVICE_ROLE_KEY GRALIA_TEST_PASSWORD
+          npm run test:e2e:supabase
+      - name: Guardar resultados com identificação do commit
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gralia-integracao-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            docs/evidencias/integracao-ci/ambiente.json
+            docs/evidencias/integracao-ci/cypress-junit.xml
+            docs/evidencias/integracao-ci/CT-GR-*/resultado-observado.json
+            docs/evidencias/integracao-ci/screenshots/**/*.png

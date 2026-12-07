@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { createHash } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import { createSupabaseTasks, integrationConfiguration } from './scripts/supabase-e2e-tasks.mjs'
 
 const evidenceDir = process.env.GRALIA_EVIDENCE_DIR ?? 'docs/evidencias/supabase-local'
@@ -17,6 +18,10 @@ function sourceHash() {
     }
   }
   for (const directory of ['app/src', 'fixtures', 'supabase/migrations', 'cypress']) scan(directory)
+  for (const file of ['cypress.supabase.config.ts', 'scripts/supabase-e2e-tasks.mjs', 'scripts/reservas-e2e.mjs']) {
+    hash.update(file)
+    hash.update(fs.readFileSync(file))
+  }
   return hash.digest('hex')
 }
 
@@ -32,20 +37,21 @@ export default defineConfig({
   retries: 0,
   e2e: {
     baseUrl: 'http://127.0.0.1:4173',
-    specPattern: 'cypress/e2e/supabase.cy.ts',
+    specPattern: ['cypress/e2e/supabase.cy.ts', 'cypress/e2e/reservas-supabase.cy.ts'],
     supportFile: 'cypress/support/e2e.ts',
     setupNodeEvents(on) {
       // Only Node receives administrative credentials. No config.env credentials.
       const tasks = createSupabaseTasks(integrationConfiguration())
       const started = new Date().toISOString()
       const hash = sourceHash()
+      const commit = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || null
       on('task', {
         ...tasks,
         recordCase(record: { id: string; [key: string]: unknown }) {
           if (!/^CT-GR-\d{3}$/.test(record.id)) throw new Error('ID de evidência inválido')
           const directory = path.join(evidenceDir, record.id)
           fs.mkdirSync(directory, { recursive: true })
-          fs.writeFileSync(path.join(directory, 'resultado-observado.json'), JSON.stringify({ ...record, modo: 'Supabase local real', fixture_version: '1.0', source_sha256: hash, observado_utc: new Date().toISOString() }, null, 2))
+          fs.writeFileSync(path.join(directory, 'resultado-observado.json'), JSON.stringify({ ...record, modo: 'Supabase local real', fixture_version: '1.0', commit, source_sha256: hash, observado_utc: new Date().toISOString() }, null, 2))
           return null
         },
       })
