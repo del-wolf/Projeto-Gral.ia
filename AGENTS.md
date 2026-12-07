@@ -46,6 +46,12 @@ Para uma tarefa entre as duas frentes, registrem o comportamento esperado, os ar
 
 Consultem o [roteiro de integração final](docs/pipeline/INTEGRACAO_FINAL.md). Não fechar issues por aprovação de uma branch isolada: validar o commit candidato integrado e a versão efetivamente distribuída. Não alterar dados reais, credenciais, DNS ou serviços remotos sem autorização específica.
 
+## Toolchain multiagente — candidata em validação
+
+A seleção aprovada consta de [TOOLCHAIN.md](docs/agents/TOOLCHAIN.md). MCO 0.13.0 coordena Codex, Antigravity e OpenCode (DeepSeek V4.1 Flash Free, MiMo V2.6 Flash Free, Nemotron 3.5 Lightning Free); Copilot não integra a equipe. Outros modelos, plugins e ferramentas não são automaticamente autorizados. Superpowers organiza o método de engenharia; especialistas são usados sob demanda. DESIGN.md é o contrato de marca e interface derivado de D23; GEMINI.md direciona Antigravity a este cânone.
+
+A [skill de delegação](.agents/skills/gralia-delegation/SKILL.md) e os perfis de scripts/agents/review.sh são inicialmente de leitura e começam em dry-run. Somente o supervisor autoriza execução real e consumo de cotas. Não delegar recursivamente. Um escritor por worktree, revisores independentes recebem apenas especificação, diff e evidência sanitizados. Não transferir dados de pesquisa, credenciais, dados reais ou repositório indiscriminado a serviços gratuitos. MCPs, skills externas, plugins e hooks só após revisão de permissões e versão. Seguir [configuração Codespaces](docs/agents/INSTALL_CODESPACES.md) e [MCP_SETUP.md](docs/agents/MCP_SETUP.md). Configuração candidata não comprova funcionamento ou autorização de merge/deploy, e não deve atrasar a integração dos módulos obrigatórios.
+
 ## Primeira entrega funcional
 
 **O professor lança uma nota e o aluno correto a vê no boletim depois de recarregar a página.** Em `app/src/components/Academic.tsx`, a tela chama `repo.save('notas', …)`. O adaptador em `app/src/data/supabase.ts` confirma a gravação antes da releitura. A cobertura integrada está em desenvolvimento nos PRs #7 e #10. Preservem os casos e evidências existentes e validem novamente a versão combinada com a interface do PR #9.
