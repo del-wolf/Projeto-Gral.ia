@@ -1,6 +1,6 @@
 # Cânone de escopo e consolidação documental
 
-Revisão 1.3 — 07/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
+Revisão 1.4 — 07/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
 
 ## Escopo obrigatório
 Aluno, professor e reserva de salas/laboratórios. Secretaria futura; biblioteca opcional. Admin técnico mínimo, catálogo, ofertas e matrículas são apoio e não constituem secretaria.
@@ -39,6 +39,11 @@ O site oficial previsto é `gralia.com.br`; `app`, `demo`, `staging`, `docs`, `p
 ## UX e regras
 Referência visual: pacote UX/UI de 26/11, paleta #102A43, #1D5FA7, #D3A547, #F5F8FC, #17212F; Manrope/Inter e mascote B+C. A adoção efetiva no código requer verificação. F01–F04 são fluxos de produto; D01 é percurso acadêmico de demonstração. Dados sintéticos e seleção fictícia só na demo. Nota pendente não é zero; frequência pendente não é falta. Professor escreve apenas na oferta atribuída; aluno lê apenas seus dados. Reserva deve impedir sobreposição no banco, com intervalos adjacentes permitidos. Aluno consulta disponibilidade sem dados de terceiros. Convenções acadêmicas não são regulamento oficial do CEDUP.
 
+## Metodologia de conclusão (D24)
+**D24 — Desenvolvimento agêntico supervisionado (temporário).** Até a entrega acadêmica, Igor atua como autor, Product Owner e supervisor técnico: define prioridades, valida comportamento, aprova integrações e autoriza publicação. Não há obrigação de escrever código ou assumir trechos de implementação. Codex lidera backend, banco e testes integrados; Antigravity lidera frontend, UX/UI e acessibilidade. Agentes auxiliares podem revisar e executar tarefas isoladas; OpenClaw/Hermes são experimentais e opcionais, sem novas assinaturas obrigatórias. Manter branches independentes, contratos, revisão cruzada e evidências por commit. A retomada da prática de programação será posterior à apresentação. Nenhuma integração de agentes é pré-requisito para entregar o núcleo.
+
+Prioridade: integração e estabilização dos três módulos obrigatórios. Não expandir o escopo nesta fase.
+
 ## Evidências e governança
 Decisão expressa do autor > cânone > decisões técnicas e GRF v4 > UX atual > trabalhos acadêmicos > legado. Em divergência, registrar decisão, atualizar requisito e teste. Separar demo, teste SQL local e teste Auth/API integrado. WCAG 2.2 AA/eMAG e LGPD são requisitos, não certificações. Pesquisa histórica: 34 registros brutos versus 29 no recorte V3; exclusões ainda não reconciliadas. Não publicar respostas individuais ou credenciais.
 
@@ -48,3 +53,4 @@ Decisão expressa do autor > cânone > decisões técnicas e GRF v4 > UX atual >
 - 04/12: reconciliação RF/GRF, esclarecimento da infraestrutura técnica, referência visual e separação da pesquisa; atualização do README sem apagar coletor ou código.
 - 05/12: domínio gralia.com.br adquirido pelo autor; Cloudflare Workers Static Assets principal, Vercel secundária e GitHub Pages contingência da demo. Decisão D22; ativação pendente.
 - 07/12: símbolo A e slogan oficial confirmados pelo autor; Brand System v1.0 (D23); adoção no código e publicação a validar.
+- 07/12: D24 formaliza a supervisão humana temporária; PR #11 integra o favicon oficial. Validação da publicação e integração funcional permanecem separadas.
