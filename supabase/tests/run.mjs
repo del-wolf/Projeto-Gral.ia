@@ -24,12 +24,14 @@ function execute(command, args, input = '') {
     child.on('error', reject)
     child.on('close', code => resolve({ code, stdout: stdout.trim(), stderr: stderr.trim() }))
     child.stdin.on('error', () => {})
-    child.stdin.end(input)
+    if (typeof input === 'function') input(child.stdin)
+    else child.stdin.end(input)
   })
 }
 const quote = value => value == null ? 'null' : typeof value === 'boolean' || typeof value === 'number' ? String(value) : `'${String(value).replaceAll("'", "''")}'`
+const psql = (input) => execute('docker', ['exec', '-i', container, 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-U', 'postgres', '-d', 'gralia_test'], input)
 async function sql(source) {
-  const result = await execute('docker', ['exec', '-i', container, 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'gralia_test'], source)
+  const result = await psql(source)
   log += `\nSQL:\n${source}\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}\nEXIT: ${result.code}\n`
   return result
 }
@@ -63,6 +65,59 @@ const uid = () => randomBytes(16).toString('hex').replace(/(.{8})(.{4})(.{4})(.{
 const as = (alias, source, commit = false) => `begin; set local role authenticated; set local "request.jwt.claim.sub" = '${profiles[alias]}'; ${source}; ${commit ? 'commit' : 'rollback'};`
 const future = (day = 3, time = '14:00') => `((((now() at time zone 'America/Sao_Paulo')::date + ${day}) + time '${time}') at time zone 'America/Sao_Paulo')`
 const reserve = (room = lab, start = future(), end = future(3, '15:00'), reason = 'Aula de teste') => `select public.reservar_sala('${room}',${start},${end},${quote(reason)})`
+const insertReservation = alias => `insert into public.reservas(sala_id,inicio,fim,motivo,solicitante_profile_id)
+  values ('${lab}',${future()},${future(3, '15:00')},'Aula de teste','${profiles[alias]}')`
+const activeReservations = () => query("select count(*) from public.reservas where status='ativa'")
+const diagnostic = ({code, stderr}) => ({
+  exit: code,
+  sqlstate: code === 0 ? '00000' : stderr.match(/^ERROR:\s+([0-9A-Z]{5}):/m)?.[1] ?? null,
+  stderr,
+})
+
+async function waitForSession(name, condition) {
+  const deadline = Date.now() + 5000
+  do {
+    if (await query(`select exists(select 1 from pg_stat_activity where application_name=${quote(name)} and (${condition}))`) === 't') return
+    await new Promise(resolve => setTimeout(resolve, 50))
+  } while (Date.now() < deadline)
+  throw new Error(`Sessão ${name} não atingiu a condição esperada: ${condition}`)
+}
+
+async function withReservationTransaction(statement, end, run) {
+  const source = `set application_name='gralia-holder'; begin;
+    set local idle_in_transaction_session_timeout='15s';
+    set local role authenticated; set local "request.jwt.claim.sub"='${profiles['PROF-A']}';
+    ${statement};\n`
+  let input
+  const holder = psql(stream => {
+    input = stream
+    stream.write(source)
+  })
+  try {
+    await waitForSession('gralia-holder', "state='idle in transaction' and query not like 'set %'")
+    return await run(() => input.end(`${end};\n`))
+  } finally {
+    if (!input.writableEnded) input.end('rollback;\n')
+    const result = await holder
+    log += `\nSESSÃO RETIDA:\n${source}\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}\nEXIT: ${result.code}\n`
+    if (result.code !== 0) throw new Error(result.stderr || 'Sessão retida falhou')
+  }
+}
+
+async function raceReservations(statements) {
+  const barrier = await query("select clock_timestamp()+interval '1 second'")
+  const requests = await Promise.all(statements.map(([alias, statement]) =>
+    sql(as(alias, `set local statement_timeout='8s';
+      select pg_sleep(greatest(0,extract(epoch from ('${barrier}'::timestamptz-clock_timestamp()))));
+      ${statement}; select pg_sleep(0.5)`, true)).then(result => ({ profile: alias, ...diagnostic(result) })),
+  ))
+  const activeCount = Number(await activeReservations())
+  const observed = { barrierBackend: barrier, requests, activeCount }
+  if (requests.map(r => r.sqlstate).sort().join(',') !== '00000,23P01' || activeCount !== 1) {
+    throw new Error(JSON.stringify(observed))
+  }
+  return observed
+}
 const tables = ['profiles', 'alunos', 'professores', 'periodos', 'turmas', 'disciplinas', 'ofertas_disciplina', 'matriculas', 'avaliacoes', 'notas', 'aulas', 'frequencias', 'materiais', 'salas', 'reservas']
 function seedSQL(mapping = {}) {
   const lines = []
@@ -291,14 +346,63 @@ try {
     await query(as('ADMIN-QA', `select public.cancelar_reserva('${id}')`, true))
     equal(await query(`select status||':'||cancelada_por||':'||(cancelada_em is not null)::text from public.reservas where id='${id}'`), `cancelada:${profiles['ADMIN-QA']}:true`)
   })
-  await check('SQL-reserva-concorrencia', 'Duas conexões autenticadas na mesma barreira: exatamente um sucesso e uma reserva ativa', async () => {
-    const barrier = await query("select clock_timestamp()+interval '1 second'")
-    const race = alias => sql(as(alias, `select pg_sleep(greatest(0,extract(epoch from ('${barrier}'::timestamptz-clock_timestamp())))); ${reserve()}; select pg_sleep(0.5)`, true))
-    const observed = await Promise.all([race('PROF-A'), race('PROF-B')])
-    equal(observed.filter(r => r.code === 0).length, 1)
-    equal(observed.filter(r => /conflicting key|RESERVATION_CONFLICT|23P01/i.test(r.stderr)).length, 1)
-    equal(await query(`select count(*) from public.reservas where sala_id='${lab}' and status='ativa'`), 1)
-    return { barrierBackend: barrier, requests: observed.map((r, i) => ({ profile: i === 0 ? 'PROF-A' : 'PROF-B', exit: r.code, response: r.code === 0 ? 'confirmada' : r.stderr })), activeCount: 1 }
+  await check('SQL-reserva-concorrencia', 'Duas RPCs simultâneas: um sucesso, SQLSTATE 23P01 e uma reserva ativa', async () =>
+    raceReservations([['PROF-A', reserve()], ['PROF-B', reserve()]]))
+  await check('SQL-reserva-insert-concorrente', 'Dois INSERTs diretos simultâneos: um sucesso, SQLSTATE 23P01 e uma reserva ativa', async () =>
+    raceReservations([['PROF-A', insertReservation('PROF-A')], ['PROF-B', insertReservation('PROF-B')]]))
+  await check('SQL-reserva-rollback-lock', 'INSERT aguarda o lock da RPC e confirma após o rollback do titular', async () => {
+    const observed = await withReservationTransaction(reserve(), 'rollback', async release => {
+      const contender = sql(as('PROF-B', `set local application_name='gralia-contender';
+        set local statement_timeout='8s'; ${insertReservation('PROF-B')}`, true))
+      try {
+        await waitForSession('gralia-contender', "wait_event_type='Lock' and wait_event='advisory'")
+      } finally {
+        release()
+      }
+      return diagnostic(await contender)
+    })
+    equal(observed.sqlstate, '00000')
+    equal(await activeReservations(), 1)
+    equal(await query("select solicitante_profile_id from public.reservas where status='ativa'"), profiles['PROF-B'])
+    return { request: observed, waitEvent: 'advisory', activeCount: 1 }
+  })
+  await check('SQL-reserva-salas-independentes', 'Outra sala confirma no mesmo horário enquanto a primeira transação está aberta', async () => {
+    await withReservationTransaction(reserve(), 'commit', async release => {
+      await query(as('PROF-B', `set local lock_timeout='2s'; ${reserve(fixture.salas[1].id)}`, true))
+      equal(await activeReservations(), 1)
+      release()
+    })
+    equal(await activeReservations(), 2)
+  })
+  await check('SQL-reserva-cancelamento-concorrente', 'Cancelamento direto progride enquanto outra reserva detém o lock da mesma sala', async () => {
+    await query(as('PROF-B', reserve(), true))
+    const id = await query('select id from public.reservas')
+    await withReservationTransaction(reserve(lab, future(3, '15:00'), future(3, '16:00')), 'commit', async release => {
+      await query(as('PROF-B', `set local lock_timeout='2s'; update public.reservas set status='cancelada' where id='${id}'`, true))
+      equal(await query(`select status from public.reservas where id='${id}'`), 'cancelada')
+      release()
+    })
+    await query(as('PROF-A', reserve(), true))
+    equal(await activeReservations(), 2)
+  })
+  await check('SQL-reserva-inicio-vence-na-espera', 'Início futuro na chegada e vencido após esperar o lock é rejeitado com SQLSTATE 23514', async () => {
+    const observed = await withReservationTransaction(reserve(), 'rollback', async release => {
+      const start = await query("select clock_timestamp()+interval '4 seconds'")
+      const contender = sql(as('PROF-B', `set local application_name='gralia-contender';
+        set local statement_timeout='10s'; ${reserve(lab, quote(start), `${quote(start)}::timestamptz+interval '1 second'`)}`, true))
+      try {
+        await waitForSession('gralia-contender', "wait_event_type='Lock' and wait_event='advisory'")
+        equal(await query(`select clock_timestamp() < ${quote(start)}::timestamptz`), 't')
+        await query(`select pg_sleep_until(${quote(start)}::timestamptz)`)
+      } finally {
+        release()
+      }
+      return diagnostic(await contender)
+    })
+    equal(observed.sqlstate, '23514')
+    if (!observed.stderr.includes('future start and active room required')) throw new Error(observed.stderr)
+    equal(await activeReservations(), 0)
+    return { request: observed, waitEvent: 'advisory', activeCount: 0 }
   })
   await check('SQL-matricula-concorrencia', 'Duas chamadas simultâneas não duplicam vínculo', async () => {
     const barrier = await query("select clock_timestamp()+interval '1 second'")

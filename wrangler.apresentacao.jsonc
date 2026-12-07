@@ -1,0 +1,12 @@
+{
+  "name": "gralia-apresentacao",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "gralia.com.br", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist/supabase",
+    "not_found_handling": "single-page-application"
+  }
+}

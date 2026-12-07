@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="36" failures="0" errors="0" time="0.271851855">
+    <testsuite name="src/data/supabase.test.ts" timestamp="2026-12-07T08:52:28.658Z" hostname="codespaces-3f75a9" tests="14" failures="0" errors="0" skipped="0" time="0.033585098">
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; falha sem configuração e não cria cliente nem ativa uma demo" time="0.00854498">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; rejeita URL insegura ou inválida http://remote.example.test" time="0.00130219">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; rejeita URL insegura ou inválida invalid-url" time="0.000946206">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; rejeita chave administrativa sem devolvê-la no erro" time="0.001465666">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; rejeita chave administrativa sem devolvê-la no erro" time="0.001022118">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; usuário sem sessão retorna null sem buscar dados ou perfil" time="0.001264841">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; valida usuário no Auth e busca papel do profile protegido" time="0.003936047">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; não usa metadados editáveis para aceitar papel admin" time="0.000877638">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; sessão expirada falha com código estável e não retorna dados em cache" time="0.002292025">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; CT-GR-002: lista vazia é rejeitada antes da chamada de escrita" time="0.001025113">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; rejeita repetição na entrada antes de chamar a RPC" time="0.002038127">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; envia todo lote em uma única RPC" time="0.002643866">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; erro de rede rejeita a promessa sem devolver sucesso" time="0.000660763">
+        </testcase>
+        <testcase classname="src/data/supabase.test.ts" name="adaptador Supabase — testes unitários com SDK simulado &gt; preserva conflito de reserva como erro de domínio legível" time="0.001299165">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/domain/rules.test.ts" timestamp="2026-12-07T08:52:28.684Z" hostname="codespaces-3f75a9" tests="22" failures="0" errors="0" skipped="0" time="0.238266757">
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; CT-GR-001 registra exatamente um vínculo e nova instância o lê" time="0.144483565">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; CT-GR-002 rejeita lote vazio antes de escrever" time="0.010674123">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; rejeita repetição na lista e lote com item inválido sem gravação parcial" time="0.007977831">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; serializa chamadas concorrentes, permite apenas um vínculo local" time="0.007183498">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; reativa registro cancelado com o mesmo id" time="0.004900166">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; rejeita aluno inativo e normaliza matrícula" time="0.006842662">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; falha de armazenamento não modifica lote nem mente sobre sucesso" time="0.00185405">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Matrícula atômica e persistência &gt; reset preserva chaves alheias e logout impede leituras" time="0.00233625">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; zero é válido, vazio e valores fora da convenção não são notas" time="0.004403389">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; média parcial não converte pendência em zero" time="0.002037854">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; frequência calcula apenas lançados e preserva ausência como pendência" time="0.001707607">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; professor vinculado pode editar nota sem duplicar" time="0.004096216">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; frequência faz upsert de P/F sem duplicação e preserva pendências restantes" time="0.003301312">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; aluno inativo não recebe novas notas e histórico permanece" time="0.004720881">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; rejeita oferta cruzada e professor não atribuído" time="0.002344877">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; admin não lê nem altera pedagogia; alunos isolados não matriculam" time="0.003500824">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; material usa apenas URL HTTP/HTTPS sem execução HTML" time="0.001547789">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Regras pedagógicas &gt; cadastro não permite alterar profile_id nem papel" time="0.001533973">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Reservas com intervalos [início,fim) &gt; adjacência permitida, sobreposição negada e data SP respeitada" time="0.007021225">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Reservas com intervalos [início,fim) &gt; cancelamento libera horário; aluno não vê motivo e não reserva" time="0.003586133">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Reservas com intervalos [início,fim) &gt; duas chamadas locais sobrepostas resultam em uma única gravação" time="0.006878699">
+        </testcase>
+        <testcase classname="src/domain/rules.test.ts" name="Reservas com intervalos [início,fim) &gt; outro professor não pode cancelar reserva" time="0.001349118">
+        </testcase>
+    </testsuite>
+</testsuites>
