@@ -47,7 +47,7 @@ O GitHub Pages serve os arquivos estáticos da raiz. O comando `npm run build:pa
 
 ## Desenvolvimento e evidências
 
-A branch de integração é `main`. Cada mudança indica o requisito ou problema, os arquivos afetados, a verificação realizada e o ambiente usado. Igor trabalha com o Codex no domínio e no banco e com o Antigravity na interface. [AGENTS.md](AGENTS.md) · [Especificação GRF v4](docs/ESPECIFICACAO_GRALIA_v4.md) · [Decisões técnicas](docs/DECISOES.md)
+A branch de integração é `main`. Cada mudança indica o requisito ou problema, os arquivos afetados, a verificação realizada e o ambiente usado. Até a entrega acadêmica, Igor supervisiona e aprova as entregas; Codex implementa domínio e banco, e Antigravity implementa a interface (D24). [Integração final](docs/pipeline/INTEGRACAO_FINAL.md). [AGENTS.md](AGENTS.md) · [Especificação GRF v4](docs/ESPECIFICACAO_GRALIA_v4.md) · [Decisões técnicas](docs/DECISOES.md)
 
 O registro de testes identifica o que foi observado na demonstração, no PostgreSQL local e na integração com Auth e API. WCAG 2.2 AA, eMAG e proteção de dados orientam a implementação e as verificações. [Estado da implementação](docs/STATUS_IMPLEMENTACAO.md)
 

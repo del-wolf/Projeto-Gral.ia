@@ -1,6 +1,17 @@
 # Estado da implementação
 
-A demo Gral.ia está implementada e validada nos fluxos automatizados abaixo. **CT-GR-001 e CT-GR-002 passaram no navegador real da demo**. A entrega inclui também adaptador Supabase e banco SQL testado; **Auth/API Supabase completos permanecem bloqueados**, separados dos resultados locais. Horários reais, UTC e America/Sao_Paulo estão nos relatórios.
+A seguir estão os resultados históricos e a atualização de integração de 07/12/2026; distinguir evidências por commit. A demo Gral.ia está implementada e validada nos fluxos automatizados abaixo. **CT-GR-001 e CT-GR-002 passaram no navegador real da demo**. A entrega inclui também adaptador Supabase e banco SQL testado; **A execução Auth/API na rodada local original foi bloqueada**, separada dos resultados locais. Há execuções posteriores bem-sucedidas em branches de integração no GitHub Actions, descritas a seguir. Horários reais, UTC e America/Sao_Paulo estão nos relatórios.
+
+## Atualização de integração — 07/12/2026
+
+| Frente | Evidência consultada | Situação |
+|---|---|---|
+| Notas e frequência (PR #7) | [CI integrado](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47514498447), head `a507fb9a8ffcfa7c8aa1622bbfb82db5e5341e43` | Job Cypress/Auth/Data API/PostgreSQL concluído com sucesso; PR aberto, mergeabilidade falsa na consulta. |
+| UI e acessibilidade (PR #9) | [CI de versão](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47716228914), head `486df87c01ec7be678c22ba1c171a463b02c80d2` | Lint, unit, build Supabase, build Pages e comparação de artefatos passaram; PR relata 20/20 E2E demo em commit anterior, não verificado por nova execução nesta revisão. PR aberto, mergeabilidade falsa. |
+| Reservas (PR #10) | [CI integrado](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47658060310), head `ffd3aabe5d35b3da9a38164df193bce4957618e0` | Job Cypress/Auth/Data API/PostgreSQL concluído com sucesso. PR relata 6/6 em rodada anterior; PR aberto, rascunho, mergeabilidade falsa. |
+| Favicon oficial (PR #11) | [CI de versão](https://github.com/del-wolf/Projeto-Gral.ia/actions/runs/47749309614), head `a70a640f569f126ad01c6616e19888d06d736f52` | Lint, unit, build Supabase e Pages e comparação de arquivos concluídos com sucesso. Três SVGs iguais à matriz D23; merge em `25f2edf37288d5326f205bb0a6a62584cca3e2e0`. Publicação externa ainda não conferida. |
+
+Os jobs foram consultados, não reexecutados. Não atribuir os resultados das branches à main. O CI integrado usa instância descartável e contas sintéticas, não produção. As issues #3, #4 e #5 continuam abertas até validação conjunta. Os marcos e números abaixo descrevem a rodada histórica, não o estado da versão futura. Ver [roteiro de integração final](pipeline/INTEGRACAO_FINAL.md).
 
 ## Atualização documental de infraestrutura
 
