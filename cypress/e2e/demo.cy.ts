@@ -524,7 +524,7 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
     const auditA11y = (context: string) => {
       cy.checkA11y(
         undefined,
-        { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } },
+        { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } },
         (violations) => {
           const details = violations
             .map((v) => `${v.id} (${context}): ${v.nodes.map((n) => `${n.target.join(' ')} — ${n.failureSummary}`).join('; ')}`)
@@ -534,11 +534,11 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
       )
     }
     const toggleTheme = (expected: 'light' | 'dark', authenticated = true) => {
-      cy.get('button[aria-label="Alternar tema"]').click()
+      cy.get('button[data-testid="theme-toggle"]').click()
       cy.get('html').should('have.attr', 'data-theme', expected)
       const surfaceRgb = expected === 'dark' ? 'rgb(23, 41, 59)' : 'rgb(255, 255, 255)'
       const textRgb = expected === 'dark' ? 'rgb(237, 243, 252)' : 'rgb(23, 33, 47)'
-      cy.get('button[aria-label="Alternar tema"]')
+      cy.get('button[data-testid="theme-toggle"]')
         .should('have.css', 'background-color', surfaceRgb)
         .and('have.css', 'color', textRgb)
       if (authenticated) {

@@ -20,6 +20,7 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
   const [searchError, setSearchError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const request = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const searchErrorId = useId();
   const submitErrorId = useId();
 
@@ -51,7 +52,8 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
       if (current === request.current) {
         const message = cause instanceof Error ? cause.message : 'Não foi possível consultar o aluno.';
         setSearchError(message);
-        notify(message, true);
+        notify('');
+        searchInputRef.current?.focus();
       }
     } finally {
       if (current === request.current) setSearching(false);
@@ -64,18 +66,18 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
     setSubmitError('');
     try {
       await repo.enroll(student.id, selected);
+      await onChange();
       setQuery('');
       setStudent(null);
       setSelected([]);
       setSearched(false);
       request.current++;
-      await onChange();
       notify('Matrícula registrada com sucesso. Vínculo persistido.');
     } catch (cause) {
       if (!onSessionError?.(cause)) {
         const message = cause instanceof Error ? cause.message : 'Não foi possível registrar a matrícula.';
         setSubmitError(message);
-        notify(message, true);
+        notify('');
       }
     } finally {
       setSaving(false);
@@ -115,6 +117,7 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
             <div className="field">
               <label htmlFor="student-search">Matrícula do aluno</label>
               <input
+                ref={searchInputRef}
                 id="student-search"
                 autoComplete="off"
                 placeholder="Informe a matrícula acadêmica"
@@ -139,36 +142,36 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
                 {searchError}
               </p>
             )}
-            <Button disabled={!query.trim() || searching || saving}>
+            <Button type="submit" disabled={!query.trim() || searching || saving}>
               {searching ? 'Buscando…' : 'Buscar aluno'}
             </Button>
           </form>
 
-          {student && (
-            <div className="student-result">
-              <span className="avatar" aria-hidden="true">
-                {student.nome
-                  .split(' ')
-                  .map(part => part[0])
-                  .slice(0, 2)
-                  .join('')}
-              </span>
-              <div>
-                <strong>{student.nome}</strong>
-                <p>
-                  {student.matricula} · {student.status === 'ativo' ? 'Ativo' : 'Inativo'}
-                </p>
+          <div aria-live="polite" aria-atomic="true" className="stack compact">
+            {student && (
+              <div className="student-result">
+                <span className="avatar" aria-hidden="true">
+                  {student.nome
+                    .split(' ')
+                    .map(part => part[0])
+                    .slice(0, 2)
+                    .join('')}
+                </span>
+                <div>
+                  <strong>{student.nome}</strong>
+                  <p>
+                    {student.matricula} · {student.status === 'ativo' ? 'Ativo' : 'Inativo'}
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {inactiveStudent && (
-            <p role="status" className="field-hint">
-              Este aluno está inativo e não pode receber novas matrículas.
-            </p>
-          )}
+            {inactiveStudent && (
+              <p className="field-hint">Este aluno está inativo e não pode receber novas matrículas.</p>
+            )}
 
-          {searched && !student && <p role="status">Nenhum aluno encontrado para esta matrícula.</p>}
+            {searched && !student && <p>Nenhum aluno encontrado para esta matrícula.</p>}
+          </div>
 
           <p className="muted small">
             A busca usa matrícula acadêmica. Cadastros sem conta também podem receber vínculos.
@@ -187,35 +190,40 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
             Selecione ao menos uma oferta para registrar a matrícula.
           </p>
 
-          <fieldset disabled={!student || student.status !== 'ativo' || saving}>
-            <legend className="sr-only">Ofertas disponíveis</legend>
-            <div className="stack compact">
-              {state.ofertas_disciplina.map(offer => {
-                const active = state.matriculas.some(
-                  item => item.aluno_id === student?.id && item.oferta_id === offer.id && item.status === 'ativa',
-                );
-                return (
-                  <label className="choice" key={offer.id}>
-                    <input
-                      type="checkbox"
-                      value={offer.id}
-                      checked={selected.includes(offer.id)}
-                      disabled={active}
-                      onChange={event =>
-                        setSelected(current =>
-                          event.target.checked ? [...current, offer.id] : current.filter(id => id !== offer.id),
-                        )
-                      }
-                    />
-                    <span>
-                      {offerName(offer.id)}
-                      {active && <small>Já matriculado</small>}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          {state.ofertas_disciplina.length ? (
+            <fieldset disabled={!student || student.status !== 'ativo' || saving}>
+              <legend className="sr-only">Ofertas disponíveis</legend>
+              <div className="stack compact">
+                {state.ofertas_disciplina.map(offer => {
+                  const active = state.matriculas.some(
+                    item => item.aluno_id === student?.id && item.oferta_id === offer.id && item.status === 'ativa',
+                  );
+                  return (
+                    <label className="choice" key={offer.id}>
+                      <input
+                        type="checkbox"
+                        value={offer.id}
+                        checked={selected.includes(offer.id)}
+                        disabled={active}
+                        onChange={event => {
+                          if (submitError) setSubmitError('');
+                          setSelected(current =>
+                            event.target.checked ? [...current, offer.id] : current.filter(id => id !== offer.id),
+                          );
+                        }}
+                      />
+                      <span>
+                        {offerName(offer.id)}
+                        {active && <small>Já matriculado</small>}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : (
+            <p className="field-hint">Nenhuma oferta cadastrada no período.</p>
+          )}
 
           {submitError && (
             <p id={submitErrorId} role="alert" className="form-error">
@@ -251,7 +259,7 @@ export function Enrollments({ repo, state, onChange, notify, onSessionError }: P
               </div>
             ))
           ) : (
-            <p>Nenhum vínculo registrado.</p>
+            <p className="muted">Nenhum vínculo registrado.</p>
           )}
         </div>
       </section>

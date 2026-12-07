@@ -14,6 +14,7 @@ type Field = {
   key: string;
   label: string;
   type?: string;
+  multiline?: boolean;
   optional?: boolean;
   choices?: { id: string; nome: string }[];
 };
@@ -27,6 +28,13 @@ const entities: Partial<Record<SaveEntity, string>> = {
   ofertas_disciplina: 'Ofertas',
   salas: 'Ambientes',
 };
+
+function formatDate(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '';
+  const parsed = new Date(`${value.slice(0, 10)}T12:00:00-03:00`);
+  if (!Number.isFinite(parsed.valueOf())) return value;
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(parsed);
+}
 
 export function Admin({ repo, state, onChange, notify, onSessionError }: Props) {
   const [entity, setEntity] = useState<SaveEntity>('alunos');
@@ -68,7 +76,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
       code,
       ...base,
       { key: 'carga_horaria', label: 'Carga horária', type: 'number' },
-      { key: 'descricao', label: 'Descrição (opcional)', optional: true },
+      { key: 'descricao', label: 'Descrição (opcional)', multiline: true, optional: true },
     ],
     periodos: [
       code,
@@ -86,8 +94,8 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
         label: 'Docente responsável',
         choices: state.professores.filter(item => item.status === 'ativo').map(item => ({ id: item.id, nome: item.nome })),
       },
-      { key: 'plano_ensino', label: 'Plano de ensino' },
-      { key: 'referencias', label: 'Referências' },
+      { key: 'plano_ensino', label: 'Plano de ensino', multiline: true },
+      { key: 'referencias', label: 'Referências', multiline: true },
     ],
     salas: [
       code,
@@ -104,6 +112,31 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
   };
 
   const rows = state[entity] as unknown as Record<string, unknown>[];
+
+  function rowSubtitle(row: Record<string, unknown>): string {
+    if (entity === 'alunos') {
+      const mat = String(row.matricula ?? '');
+      const email = typeof row.email === 'string' && row.email ? ` · ${row.email}` : '';
+      return `${mat}${email}`;
+    }
+    if (entity === 'professores') {
+      return typeof row.email === 'string' && row.email ? row.email : 'Docente cadastrado';
+    }
+    if (entity === 'disciplinas') {
+      return `${String(row.codigo ?? '')} · ${String(row.carga_horaria ?? '')}h`;
+    }
+    if (entity === 'periodos') {
+      return `${formatDate(row.inicio)} a ${formatDate(row.fim)}`;
+    }
+    if (entity === 'ofertas_disciplina') {
+      const subject = state.disciplinas.find(item => item.id === row.disciplina_id)?.nome ?? 'Disciplina';
+      const group = state.turmas.find(item => item.id === row.turma_id)?.codigo ?? '';
+      const period = state.periodos.find(item => item.id === row.periodo_id)?.codigo ?? '';
+      const teacher = state.professores.find(item => item.id === row.professor_id)?.nome ?? 'Docente';
+      return `${subject} · ${group} · ${period} · ${teacher}`;
+    }
+    return String(row.codigo ?? '');
+  }
 
   async function submit() {
     if (saving) return;
@@ -136,7 +169,9 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
       if (currentForm === formSession.current) {
         const message = cause instanceof Error ? cause.message : 'Não foi possível salvar o cadastro.';
         setFormError(message);
-        notify(message, true);
+        notify('');
+        const firstKey = fields[entity]?.[0]?.key;
+        if (firstKey) document.getElementById(`admin-${firstKey}`)?.focus();
       }
     } finally {
       setSaving(false);
@@ -208,6 +243,19 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                       </option>
                     ))}
                   </select>
+                ) : field.multiline ? (
+                  <textarea
+                    id={`admin-${field.key}`}
+                    rows={3}
+                    required={!field.optional}
+                    value={values[field.key] ?? ''}
+                    aria-invalid={formError ? 'true' : 'false'}
+                    aria-describedby={formError ? formErrorId : undefined}
+                    onChange={event => {
+                      if (formError) setFormError('');
+                      setValues(current => ({ ...current, [field.key]: event.target.value }));
+                    }}
+                  />
                 ) : (
                   <input
                     id={`admin-${field.key}`}
@@ -262,13 +310,14 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
           <h2 id="admin-list-title">{entities[entity]} registrados</h2>
           <div className="record-list">
             {rows.map(row => {
+              const title = String(row.nome ?? row.codigo);
               const isInactive = row.status === 'inativo' || row.ativa === false;
               const hasStatus = row.status === 'ativo' || row.status === 'inativo' || typeof row.ativa === 'boolean';
               return (
                 <div className="record" key={String(row.id)}>
                   <div>
-                    <strong>{String(row.nome ?? row.codigo)}</strong>
-                    <p>{String(row.matricula ?? row.codigo ?? '')}</p>
+                    <strong>{title}</strong>
+                    <p>{rowSubtitle(row)}</p>
                     {hasStatus && (
                       <div className="actions">
                         <span className={`status-pill ${isInactive ? 'status-pending' : 'status-present'}`}>
@@ -280,6 +329,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                   <Button
                     type="button"
                     variant="secondary"
+                    aria-label={`Editar ${title}`}
                     disabled={saving}
                     onClick={() => {
                       formSession.current += 1;
@@ -295,7 +345,7 @@ export function Admin({ repo, state, onChange, notify, onSessionError }: Props) 
                 </div>
               );
             })}
-            {!rows.length && <p>Nenhum registro nesta categoria.</p>}
+            {!rows.length && <p className="muted">Nenhum registro nesta categoria.</p>}
           </div>
         </section>
       </div>

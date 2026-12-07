@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { Building2, Monitor } from 'lucide-react';
 import type { Profile, Repository, State } from '../domain/types';
 import { Button } from './ui/button';
 
@@ -10,6 +11,8 @@ type Props = {
   notify: (text: string, error?: boolean) => void;
   onSessionError?: (cause: unknown) => boolean;
 };
+
+type ErrorField = 'sala_id' | 'data' | 'interval' | 'motivo' | null;
 
 type TemporalZonedLike = {
   toInstant(): { toString(): string };
@@ -44,16 +47,25 @@ function isRealCalendarDate(dateText: string): boolean {
   return Number.isFinite(check.valueOf()) && check.toISOString().slice(0, 10) === dateText;
 }
 
+class FieldValidationError extends Error {
+  constructor(
+    readonly field: Exclude<ErrorField, null>,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 function toSaoPauloUtcIso(dateText: string, timeText: string, label: string): string {
   if (!isRealCalendarDate(dateText)) {
-    throw new Error('Informe uma data válida para a reserva.');
+    throw new FieldValidationError('data', 'Informe uma data válida para a reserva.');
   }
   if (!/^\d{2}:\d{2}$/.test(timeText)) {
-    throw new Error(`Informe um horário de ${label} válido.`);
+    throw new FieldValidationError('interval', `Informe um horário de ${label} válido.`);
   }
   const [hours, minutes] = timeText.split(':').map(Number);
   if (hours > 23 || minutes > 59) {
-    throw new Error(`Informe um horário de ${label} válido.`);
+    throw new FieldValidationError('interval', `Informe um horário de ${label} válido.`);
   }
 
   // Prefer native Temporal.ZonedDateTime when supported; fallback deterministically to America/Sao_Paulo (-03:00).
@@ -66,13 +78,13 @@ function toSaoPauloUtcIso(dateText: string, timeText: string, label: string): st
         .toInstant()
         .toString();
     } catch {
-      throw new Error(`Não foi possível interpretar o horário de ${label} em ${SAO_PAULO_TZ}.`);
+      throw new FieldValidationError('interval', `Não foi possível interpretar o horário de ${label} em ${SAO_PAULO_TZ}.`);
     }
   }
 
   const parsed = new Date(`${dateText}T${timeText}:00-03:00`);
   if (!Number.isFinite(parsed.valueOf())) {
-    throw new Error(`Não foi possível interpretar o horário de ${label}.`);
+    throw new FieldValidationError('interval', `Não foi possível interpretar o horário de ${label}.`);
   }
   return parsed.toISOString();
 }
@@ -83,17 +95,35 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
   const [submitting, setSubmitting] = useState(false);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
+  const [errorField, setErrorField] = useState<ErrorField>(null);
   const [listError, setListError] = useState('');
   const lock = useRef(false);
+  const roomSelectRef = useRef<HTMLSelectElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
   const startInputRef = useRef<HTMLInputElement>(null);
-  const formErrorId = useId();
-  const roomHelpId = useId();
+  const reasonInputRef = useRef<HTMLInputElement>(null);
+  const idPrefix = useId();
+  const formErrorId = `${idPrefix}-form-error`;
+  const roomHelpId = `${idPrefix}-room-help`;
+  const roomFieldId = `${idPrefix}-sala`;
+  const dateFieldId = `${idPrefix}-data`;
+  const startFieldId = `${idPrefix}-inicio`;
+  const endFieldId = `${idPrefix}-fim`;
+  const reasonFieldId = `${idPrefix}-motivo`;
 
+  const activeRooms = state.salas.filter(item => item.ativa);
   const reservations = state.reservas
     .filter(item => (!day || localDay(new Date(item.inicio)) === day) && (!room || item.sala_id === room))
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   const hasFilters = Boolean(day || room);
+
+  const clearFormError = () => {
+    if (formError) {
+      setFormError('');
+      setErrorField(null);
+    }
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,6 +131,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
     lock.current = true;
     setSubmitting(true);
     setFormError('');
+    setErrorField(null);
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -111,13 +142,13 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
       const endTime = String(formData.get('fim') ?? '').trim();
       const motivo = String(formData.get('motivo') ?? '').trim();
 
-      if (!salaId) throw new Error('Selecione um ambiente ativo antes de registrar a reserva.');
+      if (!salaId) throw new FieldValidationError('sala_id', 'Selecione um ambiente ativo antes de registrar a reserva.');
       const inicio = toSaoPauloUtcIso(date, startTime, 'início');
       const fim = toSaoPauloUtcIso(date, endTime, 'término');
       if (Date.parse(fim) <= Date.parse(inicio)) {
-        throw new Error('O horário de término deve ser posterior ao horário de início.');
+        throw new FieldValidationError('interval', 'O horário de término deve ser posterior ao horário de início.');
       }
-      if (!motivo) throw new Error('Informe o motivo da reserva.');
+      if (!motivo) throw new FieldValidationError('motivo', 'Informe o motivo da reserva.');
 
       await repo.reserve({ sala_id: salaId, inicio, fim, motivo });
       await onChange();
@@ -126,9 +157,14 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
     } catch (cause) {
       if (onSessionError?.(cause)) return;
       const message = cause instanceof Error ? cause.message : 'Não foi possível registrar a reserva. Tente novamente.';
+      const targetField: Exclude<ErrorField, null> = cause instanceof FieldValidationError ? cause.field : 'interval';
       setFormError(message);
-      notify(message, true);
-      startInputRef.current?.focus();
+      setErrorField(targetField);
+      notify('');
+      if (targetField === 'sala_id') roomSelectRef.current?.focus();
+      else if (targetField === 'data') dateInputRef.current?.focus();
+      else if (targetField === 'motivo') reasonInputRef.current?.focus();
+      else startInputRef.current?.focus();
     } finally {
       lock.current = false;
       setSubmitting(false);
@@ -148,7 +184,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
       if (onSessionError?.(cause)) return;
       const message = cause instanceof Error ? cause.message : 'Não foi possível cancelar a reserva. Tente novamente.';
       setListError(message);
-      notify(message, true);
+      notify('');
     } finally {
       lock.current = false;
       setCancelingId(null);
@@ -168,12 +204,14 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
       <section className="grid three" aria-label="Ambientes">
         {state.salas.map(item => (
           <article className="card room-card" key={item.id}>
-            <span className="room-symbol" aria-hidden="true">
-              {item.codigo.startsWith('LAB') ? '⌘' : '▦'}
-            </span>
-            <span className={`status-pill ${item.ativa ? 'status-present' : 'status-pending'}`}>
-              {item.ativa ? 'Ativo' : 'Inativo'}
-            </span>
+            <div className="room-card-head">
+              <span className="room-symbol" aria-hidden="true">
+                {item.codigo.startsWith('LAB') ? <Monitor size={26} /> : <Building2 size={26} />}
+              </span>
+              <span className={`status-pill ${item.ativa ? 'status-present' : 'status-pending'}`}>
+                {item.ativa ? 'Ativo' : 'Inativo'}
+              </span>
+            </div>
             <h2>{item.nome}</h2>
             <p className="muted">{item.codigo}</p>
           </article>
@@ -214,7 +252,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
               {listError}
             </p>
           )}
-          <p className="muted small" data-testid="reservation-count">
+          <p className="muted small" data-testid="reservation-count" aria-live="polite" aria-atomic="true">
             {reservations.length} {reservations.length === 1 ? 'registro exibido' : 'registros exibidos'}
             {hasFilters ? ' para o filtro atual.' : '.'}
           </p>
@@ -243,9 +281,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                       >
                         {item.status === 'ativa' ? 'Ocupado' : 'Cancelada'}
                       </span>
-                      {profile.papel === 'professor' && isOwner && (
-                        <span className="badge">Minha reserva</span>
-                      )}
+                      {profile.papel === 'professor' && isOwner && <span className="badge">Minha reserva</span>}
                     </div>
                     {profile.papel !== 'aluno' && item.motivo && <p>{item.motivo}</p>}
                   </div>
@@ -253,6 +289,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                     <Button
                       type="button"
                       variant="secondary"
+                      aria-label={`Cancelar reserva de ${roomName} em ${show(item.inicio)}`}
                       disabled={submitting || cancelingId !== null}
                       onClick={() => void cancel(item.id)}
                     >
@@ -262,7 +299,13 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                 </article>
               );
             })}
-            {!reservations.length && <p>Nenhuma reserva neste filtro. Intervalos adjacentes são permitidos.</p>}
+            {!reservations.length && (
+              <p className="muted">
+                {hasFilters
+                  ? 'Nenhuma reserva encontrada para os filtros aplicados. Limpe os filtros para ver todos os horários ou escolha outro intervalo.'
+                  : 'Nenhuma reserva registrada até o momento. Intervalos adjacentes são permitidos.'}
+              </p>
+            )}
           </div>
         </section>
 
@@ -274,79 +317,84 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
             onSubmit={event => void submit(event)}
           >
             <h2>Reservar um ambiente</h2>
-            <label className="field">
-              Ambiente da reserva
+            {!activeRooms.length && (
+              <p className="field-hint">Nenhum ambiente ativo está disponível para reserva no momento.</p>
+            )}
+            <div className="field">
+              <label htmlFor={roomFieldId}>Ambiente da reserva</label>
               <select
+                ref={roomSelectRef}
+                id={roomFieldId}
                 name="sala_id"
                 required
                 defaultValue=""
-                onChange={() => {
-                  if (formError) setFormError('');
-                }}
+                aria-invalid={errorField === 'sala_id' ? 'true' : 'false'}
+                aria-describedby={errorField === 'sala_id' ? formErrorId : undefined}
+                onChange={clearFormError}
               >
                 <option value="" disabled>
                   Selecione um ambiente
                 </option>
-                {state.salas
-                  .filter(item => item.ativa)
-                  .map(item => (
-                    <option key={item.id} value={item.id}>
-                      {item.nome}
-                    </option>
-                  ))}
+                {activeRooms.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.nome}
+                  </option>
+                ))}
               </select>
-            </label>
-            <label className="field">
-              Data da reserva
+            </div>
+            <div className="field">
+              <label htmlFor={dateFieldId}>Data da reserva</label>
               <input
+                ref={dateInputRef}
+                id={dateFieldId}
                 name="data"
                 type="date"
                 required
-                onChange={() => {
-                  if (formError) setFormError('');
-                }}
+                aria-invalid={errorField === 'data' ? 'true' : 'false'}
+                aria-describedby={errorField === 'data' ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                onChange={clearFormError}
               />
-            </label>
+            </div>
             <div className="grid two">
-              <label className="field">
-                Início
+              <div className="field">
+                <label htmlFor={startFieldId}>Início</label>
                 <input
                   ref={startInputRef}
+                  id={startFieldId}
                   name="inicio"
                   type="time"
                   required
-                  aria-invalid={formError ? 'true' : 'false'}
-                  aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
-                  onChange={() => {
-                    if (formError) setFormError('');
-                  }}
+                  aria-invalid={errorField === 'interval' ? 'true' : 'false'}
+                  aria-describedby={errorField === 'interval' ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={clearFormError}
                 />
-              </label>
-              <label className="field">
-                Fim
+              </div>
+              <div className="field">
+                <label htmlFor={endFieldId}>Fim</label>
                 <input
+                  id={endFieldId}
                   name="fim"
                   type="time"
                   required
-                  aria-invalid={formError ? 'true' : 'false'}
-                  aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
-                  onChange={() => {
-                    if (formError) setFormError('');
-                  }}
+                  aria-invalid={errorField === 'interval' ? 'true' : 'false'}
+                  aria-describedby={errorField === 'interval' ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={clearFormError}
                 />
-              </label>
+              </div>
             </div>
-            <label className="field">
-              Motivo da reserva
+            <div className="field">
+              <label htmlFor={reasonFieldId}>Motivo da reserva</label>
               <input
+                ref={reasonInputRef}
+                id={reasonFieldId}
                 name="motivo"
                 required
                 maxLength={200}
-                onChange={() => {
-                  if (formError) setFormError('');
-                }}
+                aria-invalid={errorField === 'motivo' ? 'true' : 'false'}
+                aria-describedby={errorField === 'motivo' ? formErrorId : undefined}
+                onChange={clearFormError}
               />
-            </label>
+            </div>
             <p id={roomHelpId} className="muted small">
               Início futuro e término na mesma data. Os horários são convertidos de {SAO_PAULO_TZ} para UTC. Intervalos
               adjacentes (ex.: 14h–15h e 15h–16h) são aceitos.
@@ -356,7 +404,7 @@ export function Rooms({ repo, state, profile, onChange, notify, onSessionError }
                 {formError}
               </p>
             )}
-            <Button type="submit" disabled={submitting || cancelingId !== null}>
+            <Button type="submit" disabled={submitting || cancelingId !== null || !activeRooms.length}>
               {submitting ? 'Registrando…' : 'Registrar reserva'}
             </Button>
           </form>

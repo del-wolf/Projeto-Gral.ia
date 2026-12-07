@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowUpRight,
@@ -25,6 +25,7 @@ import { Academic } from './components/Academic';
 import { Rooms } from './components/Rooms';
 
 const route = () => location.hash.replace(/^#\/?/, '') || 'inicio';
+const brandAsset = (file: string) => `${import.meta.env.BASE_URL}brand/${file}`;
 
 function isSessionInvalid(cause: unknown): boolean {
   return typeof cause === 'object' && cause !== null && 'code' in cause && (cause as { code?: unknown }).code === 'SESSION_INVALID';
@@ -32,6 +33,19 @@ function isSessionInvalid(cause: unknown): boolean {
 
 function errorMessage(cause: unknown, fallback = 'Não foi possível concluir a operação. Tente novamente.'): string {
   return cause instanceof Error && cause.message ? cause.message : fallback;
+}
+
+function resolvePageTitle(loading: boolean, profile: Profile | null, data: State | null, page: string): string {
+  if (loading) return 'Carregando';
+  if (!profile) return 'Entrar';
+  if (!data) return 'Dados indisponíveis';
+  if (page === 'inicio') return 'Visão geral';
+  if (page === 'matriculas') return profile.papel === 'admin' ? 'Matrículas' : 'Acesso negado';
+  if (page === 'cadastros') return profile.papel === 'admin' ? 'Cadastros e ofertas' : 'Acesso negado';
+  if (page === 'disciplinas') return 'Minhas disciplinas';
+  if (page === 'salas') return 'Salas e laboratórios';
+  if (page === 'ajuda') return 'Ajuda e privacidade';
+  return 'Página não encontrada';
 }
 
 export default function App() {
@@ -50,12 +64,15 @@ export default function App() {
     }
   });
   const [resetOpen, setResetOpen] = useState(false);
-  const heading = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const loginErrorId = useId();
   const [online, setOnline] = useState(navigator.onLine);
   const sessionEpochRef = useRef(0);
   const [sessionEpoch, setSessionEpoch] = useState(0);
 
   const notify = (text: string, error = false) => setStatus({ text, error });
+  const pageTitle = resolvePageTitle(loading, profile, data, page);
 
   function advanceSessionEpoch(): number {
     sessionEpochRef.current += 1;
@@ -138,8 +155,12 @@ export default function App() {
     return () => window.removeEventListener('hashchange', change);
   }, []);
 
+  useEffect(() => {
+    document.title = `${pageTitle} · Gral.ia`;
+  }, [pageTitle]);
+
   useLayoutEffect(() => {
-    if (profile) heading.current?.focus();
+    if (profile) mainRef.current?.focus();
   }, [page, profile?.id]);
 
   useEffect(() => {
@@ -182,6 +203,7 @@ export default function App() {
       notify('');
     } catch (cause) {
       if (!handleSessionError(cause, epoch)) notify(errorMessage(cause), true);
+      emailInputRef.current?.focus();
     } finally {
       setPending(false);
     }
@@ -250,11 +272,14 @@ export default function App() {
 
   const themeButton = (
     <Button
+      type="button"
       variant="secondary"
-      aria-label="Alternar tema"
+      data-testid="theme-toggle"
+      aria-pressed={theme === 'dark'}
+      aria-label={theme === 'light' ? 'Tema escuro — alternar tema' : 'Tema claro — alternar tema'}
       onClick={() => setTheme(current => (current === 'light' ? 'dark' : 'light'))}
     >
-      {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+      {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
       <span className="theme-label">{theme === 'light' ? 'Tema escuro' : 'Tema claro'}</span>
     </Button>
   );
@@ -262,7 +287,9 @@ export default function App() {
   const resetControl = demo && (
     <Dialog.Root open={resetOpen} onOpenChange={setResetOpen}>
       <Dialog.Trigger asChild>
-        <button className="text-button">Restaurar demonstração</button>
+        <button type="button" className="text-button">
+          Restaurar demonstração
+        </button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
@@ -274,17 +301,35 @@ export default function App() {
           </Dialog.Description>
           <div className="actions">
             <Dialog.Close asChild>
-              <Button variant="secondary" disabled={pending}>
+              <Button type="button" variant="secondary" disabled={pending}>
                 Manter alterações
               </Button>
             </Dialog.Close>
-            <Button variant="destructive" disabled={pending} onClick={() => void reset()}>
+            <Button type="button" variant="destructive" disabled={pending} onClick={() => void reset()}>
               {pending ? 'Restaurando…' : 'Restaurar dados'}
             </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+
+  const globalStatusRegions = (errorElementId?: string) => (
+    <>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={!status.error && status.text ? 'message success' : 'sr-only'}
+      >
+        {!status.error ? status.text : ''}
+      </div>
+      {status.error && status.text && (
+        <div id={errorElementId} role="alert" aria-live="assertive" aria-atomic="true" className="message error">
+          {status.text}
+        </div>
+      )}
+    </>
   );
 
   return (
@@ -302,14 +347,14 @@ export default function App() {
 
       {demo && (
         <div className="demo-banner">
-          <span className="demo-dot" />
+          <span className="demo-dot" aria-hidden="true" />
           Demonstração com dados fictícios
           <span className="banner-detail"> · Entrada simulada por conta de teste</span>
         </div>
       )}
 
       {!online && (
-        <p role="status" className="offline">
+        <p role="status" aria-live="polite" className="offline">
           Sem conexão de rede.{' '}
           {demo
             ? 'A demonstração utiliza os dados locais deste navegador.'
@@ -319,21 +364,45 @@ export default function App() {
 
       {loading ? (
         <main id="main-content" tabIndex={-1} className="loading-screen">
-          <div className="wordmark">
-            Gral<span>.ia</span>
-          </div>
-          <p role="status">Preparando seu espaço acadêmico…</p>
-        </main>
-      ) : !profile ? (
-        <div className="login-layout">
-          <section className="login-story">
+          <div className="brand-lockup">
+            <img
+              src={brandAsset(theme === 'dark' ? 'simbolo_negativa.svg' : 'simbolo_principal.svg')}
+              alt=""
+              aria-hidden="true"
+              width={40}
+              height={40}
+              className="brand-mark"
+            />
             <div className="wordmark">
               Gral<span>.ia</span>
             </div>
-            <p className="brand-caption">ESPAÇO ACADÊMICO</p>
+          </div>
+          <p role="status" aria-live="polite">
+            Preparando seu espaço acadêmico…
+          </p>
+        </main>
+      ) : !profile ? (
+        <div className="login-layout">
+          <section className="login-story" aria-label="Identidade Gral.ia">
+            <div>
+              <div className="brand-lockup">
+                <img
+                  src={brandAsset('simbolo_negativa.svg')}
+                  alt=""
+                  aria-hidden="true"
+                  width={36}
+                  height={36}
+                  className="brand-mark"
+                />
+                <div className="wordmark">
+                  Gral<span>.ia</span>
+                </div>
+              </div>
+              <p className="brand-caption">ESPAÇO ACADÊMICO</p>
+            </div>
             <div className="login-copy">
               <span className="outline-badge">
-                <Sprout size={16} /> Conhecimento que cria raízes
+                <Sprout size={16} aria-hidden="true" /> Conhecimento que cria raízes.
               </span>
               <h1>
                 Seu aprendizado.
@@ -362,7 +431,7 @@ export default function App() {
           <main className="login-main" id="main-content" tabIndex={-1}>
             <div className="login-tools">{themeButton}</div>
             <div className="login-form stack">
-              <span className="icon-tile">
+              <span className="icon-tile" aria-hidden="true">
                 <GraduationCap size={26} />
               </span>
               <div>
@@ -374,12 +443,7 @@ export default function App() {
                     : 'Use a conta provisionada pelo responsável pelo ambiente.'}
                 </p>
               </div>
-              <div
-                role={status.error ? 'alert' : 'status'}
-                className={status.text ? `message ${status.error ? 'error' : 'success'}` : 'sr-only'}
-              >
-                {status.text}
-              </div>
+              {globalStatusRegions(loginErrorId)}
               <form
                 onSubmit={event => {
                   event.preventDefault();
@@ -390,8 +454,8 @@ export default function App() {
               >
                 {demo ? (
                   <>
-                    <label className="field" htmlFor="demo-account">
-                      Conta de teste
+                    <div className="field">
+                      <label htmlFor="demo-account">Conta de teste</label>
                       <select name="alias" id="demo-account" defaultValue="ADMIN-QA">
                         <option value="ADMIN-QA">ADMIN-QA · Admin técnico</option>
                         <option value="ALUNO-A">ALUNO-A · Aluno Teste A</option>
@@ -399,27 +463,54 @@ export default function App() {
                         <option value="PROF-A">PROF-A · Professor Teste A</option>
                         <option value="PROF-B">PROF-B · Professor Teste B</option>
                       </select>
-                    </label>
-                    <Button disabled={pending}>
+                    </div>
+                    <Button type="submit" disabled={pending}>
                       {pending ? 'Entrando…' : 'Entrar na demonstração'}
-                      <ArrowUpRight size={18} />
+                      <ArrowUpRight size={18} aria-hidden="true" />
                     </Button>
                     <p className="muted small">
-                      <ShieldCheck size={16} className="inline-icon" /> A seleção de perfil é uma simulação, sem
-                      autenticação segura.
+                      <ShieldCheck size={16} className="inline-icon" aria-hidden="true" /> A seleção de perfil é uma
+                      simulação, sem autenticação segura.
                     </p>
                   </>
                 ) : (
                   <>
-                    <label className="field">
-                      E-mail
-                      <input name="email" type="email" autoComplete="username" required />
-                    </label>
-                    <label className="field">
-                      Senha
-                      <input name="password" type="password" autoComplete="current-password" required />
-                    </label>
-                    <Button disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</Button>
+                    <div className="field">
+                      <label htmlFor="login-email">E-mail</label>
+                      <input
+                        ref={emailInputRef}
+                        id="login-email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        required
+                        aria-invalid={status.error ? 'true' : 'false'}
+                        aria-describedby={status.error && status.text ? loginErrorId : undefined}
+                        onChange={() => {
+                          if (status.error) setStatus({ text: '', error: false });
+                        }}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="login-password">Senha</label>
+                      <input
+                        id="login-password"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        aria-invalid={status.error ? 'true' : 'false'}
+                        aria-describedby={status.error && status.text ? loginErrorId : undefined}
+                        onChange={() => {
+                          if (status.error) setStatus({ text: '', error: false });
+                        }}
+                      />
+                    </div>
+                    <Button type="submit" disabled={pending}>
+                      {pending ? 'Entrando…' : 'Entrar'}
+                    </Button>
                   </>
                 )}
               </form>
@@ -434,11 +525,22 @@ export default function App() {
       ) : (
         <div className="app-shell">
           <aside className="sidebar">
-            <a href="#/inicio" className="brand-link" aria-label="Gral.ia início">
-              <span className="wordmark">
-                Gral<span>.ia</span>
+            <a href="#/inicio" className="brand-link">
+              <span className="brand-lockup">
+                <img
+                  src={brandAsset('simbolo_negativa.svg')}
+                  alt=""
+                  aria-hidden="true"
+                  width={34}
+                  height={34}
+                  className="brand-mark"
+                />
+                <span className="wordmark">
+                  Gral<span>.ia</span>
+                </span>
               </span>
               <span className="brand-caption">ESPAÇO ACADÊMICO</span>
+              <span className="sr-only"> — ir para a visão geral</span>
             </a>
             <p className="nav-caption">ACOMPANHE SUA JORNADA</p>
             <nav aria-label="Navegação principal">
@@ -449,15 +551,15 @@ export default function App() {
                   className={page === item.id ? 'active' : ''}
                   aria-current={page === item.id ? 'page' : undefined}
                 >
-                  <item.icon size={19} />
+                  <item.icon size={19} aria-hidden="true" />
                   <span>{item.label}</span>
-                  {page === item.id && <span className="nav-dot" />}
+                  {page === item.id && <span className="nav-dot" aria-hidden="true" />}
                 </a>
               ))}
             </nav>
             <div className="sidebar-bottom">
               <span className="outline-badge">
-                <Sprout size={16} /> Aprender transforma.
+                <Sprout size={16} aria-hidden="true" /> Conhecimento que cria raízes.
               </span>
               <p>
                 Construído para aproximar
@@ -470,12 +572,13 @@ export default function App() {
           <div className="workspace">
             <header className="topbar">
               <span className="breadcrumb">
-                <LayoutGrid size={16} /> Seu espaço / <strong>{nav.find(item => item.id === page)?.label ?? 'Acesso'}</strong>
+                <LayoutGrid size={16} aria-hidden="true" /> Seu espaço /{' '}
+                <strong>{nav.find(item => item.id === page)?.label ?? pageTitle}</strong>
               </span>
               <div className="topbar-actions">
                 {themeButton}
                 <div className="profile-chip">
-                  <span className="avatar small-avatar">
+                  <span className="avatar small-avatar" aria-hidden="true">
                     {profile.nome
                       .split(' ')
                       .map(part => part[0])
@@ -493,27 +596,21 @@ export default function App() {
                     </small>
                   </div>
                 </div>
-                <Button variant="secondary" disabled={pending} onClick={() => void signOut()}>
-                  <LogOut size={16} />
+                <Button type="button" variant="secondary" disabled={pending} onClick={() => void signOut()}>
+                  <LogOut size={16} aria-hidden="true" />
                   <span>Sair</span>
                 </Button>
               </div>
             </header>
 
-            <main id="main-content" tabIndex={-1} className="main-content">
-              <div ref={heading} tabIndex={-1} className="focus-anchor" />
-              <div
-                role={status.error ? 'alert' : 'status'}
-                className={status.text ? `message ${status.error ? 'error' : 'success'}` : 'sr-only'}
-              >
-                {status.text}
-              </div>
+            <main ref={mainRef} id="main-content" tabIndex={-1} className="main-content" aria-label={pageTitle}>
+              {globalStatusRegions()}
 
               {!data ? (
                 <section className="card stack">
                   <h1>Dados indisponíveis</h1>
                   <p className="muted">Não foi possível carregar o estado atual da sua sessão acadêmica.</p>
-                  <Button disabled={retrying} onClick={() => void retryLoad()}>
+                  <Button type="button" disabled={retrying} onClick={() => void retryLoad()}>
                     {retrying ? 'Carregando…' : 'Tentar novamente'}
                   </Button>
                 </section>
@@ -563,38 +660,64 @@ export default function App() {
               ) : page === 'ajuda' ? (
                 <section className="card stack">
                   <h1>Ajuda e privacidade</h1>
-                  <h2>Áreas do Gral.ia</h2>
-                  <p>
-                    O Gral.ia organiza vínculos acadêmicos, disciplinas, avaliações, notas, frequência, materiais e
-                    espaços de estudo. As convenções acadêmicas estão descritas na documentação do projeto.
-                  </p>
-                  <h2>Dados e acesso</h2>
-                  <p>
-                    {demo
-                      ? 'Somente dados fictícios são gravados neste navegador. A entrada simulada não comprova segurança de servidor.'
-                      : 'Sua sessão é autenticada pelo Supabase; as permissões são aplicadas no banco.'}{' '}
-                    Cadastros acadêmicos não criam contas de acesso.
-                  </p>
-                  <h2>Acessibilidade</h2>
-                  <p>
-                    Navegação por teclado, foco visível, temas e mensagens anunciadas estão disponíveis. WCAG 2.2 AA e
-                    eMAG 3.1 orientam as verificações; não há certificação integral.
-                  </p>
-                  <h2>Limites desta rodada</h2>
-                  <p>
-                    Biblioteca, financeiro, secretaria documental, IA, mensagens, upload real e integrações
-                    institucionais não estão disponíveis.
-                  </p>
+                  <div>
+                    <h2>Áreas do Gral.ia</h2>
+                    <p>
+                      O Gral.ia organiza vínculos acadêmicos, disciplinas, avaliações, notas, frequência, materiais e
+                      espaços de estudo. As convenções acadêmicas estão descritas na documentação do projeto.
+                    </p>
+                  </div>
+                  <div>
+                    <h2>Mapa de navegação do seu perfil</h2>
+                    <p className="muted">Acesse diretamente qualquer área disponível para sua sessão atual:</p>
+                    <ul className="help-nav-list">
+                      {nav.map(item => (
+                        <li key={item.id}>
+                          <a href={`#/${item.id}`}>{item.label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h2>Dados e acesso</h2>
+                    <p>
+                      {demo
+                        ? 'Somente dados fictícios são gravados neste navegador. A entrada simulada não comprova segurança de servidor.'
+                        : 'Sua sessão é autenticada pelo Supabase; as permissões são aplicadas no banco.'}{' '}
+                      Cadastros acadêmicos não criam contas de acesso.
+                    </p>
+                  </div>
+                  <div>
+                    <h2>Acessibilidade</h2>
+                    <p>
+                      Recursos disponíveis: atalho para pular ao conteúdo, navegação completa por teclado (Tab,
+                      Shift+Tab, Enter, Espaço e Escape em diálogos), foco visível nos temas claro e escuro, ajuste a
+                      telas estreitas (320 px), textos alternativos para indicadores de nota e frequência, suporte a
+                      movimento reduzido e mensagens anunciadas por regiões vivas.
+                    </p>
+                    <p className="muted">
+                      Desenvolvido com referência à WCAG 2.2 AA e ao eMAG 3.1; avaliação parcial registrada,
+                      conformidade integral não comprovada.
+                    </p>
+                  </div>
+                  <div>
+                    <h2>Limites desta rodada</h2>
+                    <p>
+                      Biblioteca, financeiro, secretaria documental, IA, mensagens, upload real e integrações
+                      institucionais não estão disponíveis.
+                    </p>
+                  </div>
                 </section>
               ) : (
-                <section className="card">
+                <section className="card stack">
                   <h1>Página não encontrada</h1>
+                  <p className="muted">O endereço solicitado não corresponde a uma área ativa do Gral.ia.</p>
                   <a href="#/inicio">Voltar ao início</a>
                 </section>
               )}
 
               <footer className="page-footer">
-                <span>Gral.ia · Aprendizado em conexão</span>
+                <span>Gral.ia · Conhecimento que cria raízes.</span>
                 <span>{demo ? 'Demonstração · Dados fictícios' : 'Sistema acadêmico'}</span>
                 {resetControl}
               </footer>
@@ -648,7 +771,9 @@ function HomePage({ profile, state }: { profile: Profile; state: State }) {
           <p className="muted">
             {profile.papel === 'admin'
               ? 'Seu ponto de partida para organizar a vida acadêmica.'
-              : 'Acompanhe suas disciplinas e os próximos passos da sua jornada.'}
+              : profile.papel === 'professor'
+                ? 'Acompanhe suas ofertas, registre notas, frequência e publique materiais.'
+                : 'Acompanhe suas disciplinas, notas, frequência e agenda.'}
           </p>
         </div>
         <span className="badge">
@@ -658,7 +783,7 @@ function HomePage({ profile, state }: { profile: Profile; state: State }) {
 
       <section className="hero-panel">
         <div>
-          <span className="outline-badge">CONEXÕES QUE ENSINAM</span>
+          <span className="outline-badge">CONHECIMENTO QUE CRIA RAÍZES</span>
           <h2>
             Conhecimento cresce
             <br />
@@ -667,11 +792,13 @@ function HomePage({ profile, state }: { profile: Profile; state: State }) {
           <p>
             {profile.papel === 'admin'
               ? 'Prepare os vínculos. Abra caminhos para aprender.'
-              : 'Seu espaço para estudar, ensinar e compartilhar.'}
+              : profile.papel === 'professor'
+                ? 'Organize suas turmas, avaliações, frequência e reservas em um só lugar.'
+                : 'Seu espaço para acompanhar disciplinas, materiais e espaços de estudo.'}
           </p>
           <a className="hero-link" href={profile.papel === 'admin' ? '#/matriculas' : '#/disciplinas'}>
             {profile.papel === 'admin' ? 'Registrar uma matrícula' : 'Explorar minhas disciplinas'}
-            <ArrowUpRight size={18} />
+            <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </div>
         <div className="hero-art" aria-hidden="true">
@@ -684,7 +811,7 @@ function HomePage({ profile, state }: { profile: Profile; state: State }) {
       <section className="grid three" aria-label="Resumo acadêmico">
         {stats.map(([label, value], index) => (
           <article className="card stat-card" key={label}>
-            <span className="stat-icon">
+            <span className="stat-icon" aria-hidden="true">
               {index === 0 ? <UsersRound size={22} /> : index === 1 ? <BookOpen size={22} /> : <CalendarDays size={22} />}
             </span>
             <p>{label}</p>
@@ -698,34 +825,48 @@ function HomePage({ profile, state }: { profile: Profile; state: State }) {
         <h2>Acesse com facilidade</h2>
         <div className="grid two">
           <a className="card quick-link" href={profile.papel === 'admin' ? '#/cadastros' : '#/disciplinas'}>
-            <span className="icon-tile">
+            <span className="icon-tile" aria-hidden="true">
               <GraduationCap />
             </span>
             <div>
-              <h3>{profile.papel === 'admin' ? 'Cadastros e ofertas' : 'Meu espaço de aprendizagem'}</h3>
+              <h3>
+                {profile.papel === 'admin'
+                  ? 'Cadastros e ofertas'
+                  : profile.papel === 'professor'
+                    ? 'Minhas disciplinas e diário'
+                    : 'Meu espaço de aprendizagem'}
+              </h3>
               <p className="muted">
                 {profile.papel === 'admin'
                   ? 'Alunos, docentes, disciplinas e turmas'
-                  : 'Plano, notas, frequência, materiais e agenda'}
+                  : profile.papel === 'professor'
+                    ? 'Avaliações, notas, frequência, materiais e agenda'
+                    : 'Plano, notas, frequência, materiais e agenda'}
               </p>
             </div>
-            <ArrowUpRight />
+            <ArrowUpRight aria-hidden="true" />
           </a>
           <a className="card quick-link" href="#/salas">
-            <span className="icon-tile">
+            <span className="icon-tile" aria-hidden="true">
               <CalendarDays />
             </span>
             <div>
               <h3>Salas e laboratórios</h3>
-              <p className="muted">Encontre espaço para a próxima aula</p>
+              <p className="muted">
+                {profile.papel === 'aluno'
+                  ? 'Consulte a disponibilidade de salas e laboratórios'
+                  : profile.papel === 'professor'
+                    ? 'Consulte a agenda e reserve espaços para a próxima aula'
+                    : 'Consulte a ocupação e gerencie reservas para manutenção'}
+              </p>
             </div>
-            <ArrowUpRight />
+            <ArrowUpRight aria-hidden="true" />
           </a>
         </div>
       </section>
 
       <aside className="notice">
-        <Sprout size={22} />
+        <Sprout size={22} aria-hidden="true" />
         <p>
           <strong>Uma ferramenta complementar.</strong> Notas, frequência e reservas seguem convenções demonstrativas.
           Consulte os canais oficiais para informações institucionais.

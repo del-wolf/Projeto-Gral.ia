@@ -24,8 +24,9 @@ function text(form: FormData, key: string): string {
 }
 
 function displayDate(value: string): string {
-  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'America/Sao_Paulo' })
-    .format(new Date(`${value.slice(0, 10)}T12:00:00-03:00`));
+  const parsed = new Date(`${value.slice(0, 10)}T12:00:00-03:00`);
+  if (!Number.isFinite(parsed.valueOf())) return value;
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'America/Sao_Paulo' }).format(parsed);
 }
 
 function safeMaterialUrl(value: string): string | null {
@@ -85,7 +86,7 @@ function EntryForm({
       if (onSessionError?.(cause)) return;
       const message = cause instanceof Error ? cause.message : 'Não foi possível salvar. Tente novamente.';
       setError(message);
-      notify(message, true);
+      notify('');
       onError?.(message);
     } finally {
       lock.current = false;
@@ -115,8 +116,12 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
   const [gradeAssessmentId, setGradeAssessmentId] = useState('');
   const [attendanceEnrollmentId, setAttendanceEnrollmentId] = useState('');
   const [attendanceLessonId, setAttendanceLessonId] = useState('');
+  const assessmentTitleRef = useRef<HTMLInputElement>(null);
   const gradeInputRef = useRef<HTMLInputElement>(null);
+  const lessonTitleRef = useRef<HTMLInputElement>(null);
   const attendanceStatusRef = useRef<HTMLSelectElement>(null);
+  const materialUrlRef = useRef<HTMLInputElement>(null);
+  const idPrefix = useId();
 
   const teacher = state.professores.find(item => item.profile_id === profile.id);
   const student = state.alunos.find(item => item.profile_id === profile.id);
@@ -133,7 +138,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
 
   if (profile.papel === 'admin') {
     return (
-      <section className="card">
+      <section className="card stack">
         <h1>Acesso restrito</h1>
         <p>
           O admin técnico configura cadastros e vínculos. Dados pedagógicos são acessados pelo aluno ou docente
@@ -147,10 +152,12 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
     return (
       <section className="stack">
         <div className="page-header">
-          <p className="muted">Seu espaço acadêmico</p>
-          <h1>Minhas disciplinas</h1>
+          <div>
+            <p className="muted">Seu espaço acadêmico</p>
+            <h1>Minhas disciplinas</h1>
+          </div>
         </div>
-        <div className="card">
+        <div className="card stack">
           <h2>Nenhuma oferta disponível</h2>
           <p>
             {teaching
@@ -187,6 +194,24 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
         )
       : undefined;
 
+  const offerSelectId = `${idPrefix}-offer`;
+  const assessmentTitleId = `${idPrefix}-assessment-title`;
+  const assessmentWeightId = `${idPrefix}-assessment-weight`;
+  const assessmentDateId = `${idPrefix}-assessment-date`;
+  const gradeStudentId = `${idPrefix}-grade-student`;
+  const gradeAssessmentFieldId = `${idPrefix}-grade-assessment`;
+  const gradeValueId = `${idPrefix}-grade-value`;
+  const gradeHelpId = `${idPrefix}-grade-help`;
+  const lessonTitleId = `${idPrefix}-lesson-title`;
+  const lessonDateId = `${idPrefix}-lesson-date`;
+  const attendanceStudentId = `${idPrefix}-attendance-student`;
+  const attendanceLessonFieldId = `${idPrefix}-attendance-lesson`;
+  const attendanceStatusId = `${idPrefix}-attendance-status`;
+  const materialTitleId = `${idPrefix}-material-title`;
+  const materialDescId = `${idPrefix}-material-desc`;
+  const materialUrlId = `${idPrefix}-material-url`;
+  const urlHelpId = `${idPrefix}-url-help`;
+
   return (
     <section className="stack">
       <div className="page-header">
@@ -199,9 +224,10 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
         </div>
       </div>
 
-      <label className="field">
-        Oferta da disciplina
+      <div className="field">
+        <label htmlFor={offerSelectId}>Oferta da disciplina</label>
         <select
+          id={offerSelectId}
           value={offer.id}
           onChange={event => {
             setChosenOffer(event.target.value);
@@ -218,7 +244,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
       <article className="card stack">
         <div>
@@ -248,90 +274,94 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
         </div>
         {!assessments.length && <p className="card">Nenhuma avaliação foi criada nesta oferta.</p>}
         {!enrollments.length && <p className="card">Nenhuma matrícula ativa nesta oferta.</p>}
-        {enrollments.map(enrollment => {
-          const rows = assessments.map(assessment => ({
-            assessment,
-            grade: state.notas.find(item => item.avaliacao_id === assessment.id && item.matricula_id === enrollment.id),
-          }));
-          const scored = rows.filter(item => item.grade !== undefined);
-          const weight = scored.reduce((sum, row) => sum + row.assessment.peso, 0);
-          const average = weight ? scored.reduce((sum, row) => sum + row.grade!.valor * row.assessment.peso, 0) / weight : null;
-          const missing = rows.length - scored.length;
-          const captionId = `grades-caption-${enrollment.id}`;
-          return (
-            <article className="card stack" key={enrollment.id} data-testid={`grade-card-${enrollment.id}`}>
-              <h3>{state.alunos.find(item => item.id === enrollment.aluno_id)?.nome ?? 'Aluno da oferta'}</h3>
-              <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={captionId}>
-                <table>
-                  <caption id={captionId}>Notas de {subjectName(offer.disciplina_id)}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Avaliação</th>
-                      <th scope="col">Peso</th>
-                      <th scope="col">Data</th>
-                      <th scope="col">Situação</th>
-                      <th scope="col">Nota</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(({ assessment, grade }) => {
-                      const gradeState = grade === undefined ? 'pending' : grade.valor === 0 ? 'zero' : 'recorded';
-                      return (
-                        <tr
-                          key={assessment.id}
-                          data-testid={`grade-row-${assessment.id}`}
-                          data-grade-state={gradeState}
-                        >
-                          <th scope="row">{assessment.titulo}</th>
-                          <td>{assessment.peso}</td>
-                          <td>{assessment.data ? displayDate(assessment.data) : 'Não agendada'}</td>
-                          <td>
-                            <span className="status-tag">
-                              {grade === undefined ? 'Sem lançamento' : grade.valor === 0 ? 'Zero lançado' : 'Lançada'}
-                            </span>
-                          </td>
-                          <td>
-                            {grade === undefined ? (
-                              <span
-                                className="status-pill status-pending"
-                                data-testid={`grade-value-${assessment.id}`}
-                                data-grade-state="pending"
-                              >
-                                Pendente
+        {assessments.length > 0 &&
+          enrollments.map(enrollment => {
+            const studentName = state.alunos.find(item => item.id === enrollment.aluno_id)?.nome ?? 'Aluno da oferta';
+            const rows = assessments.map(assessment => ({
+              assessment,
+              grade: state.notas.find(item => item.avaliacao_id === assessment.id && item.matricula_id === enrollment.id),
+            }));
+            const scored = rows.filter(item => item.grade !== undefined);
+            const weight = scored.reduce((sum, row) => sum + row.assessment.peso, 0);
+            const average = weight ? scored.reduce((sum, row) => sum + row.grade!.valor * row.assessment.peso, 0) / weight : null;
+            const missing = rows.length - scored.length;
+            const captionId = `grades-caption-${enrollment.id}`;
+            return (
+              <article className="card stack" key={enrollment.id} data-testid={`grade-card-${enrollment.id}`}>
+                <h3>{studentName}</h3>
+                <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={captionId}>
+                  <table>
+                    <caption id={captionId}>
+                      Notas de {subjectName(offer.disciplina_id)} — {studentName}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Avaliação</th>
+                        <th scope="col">Peso</th>
+                        <th scope="col">Data</th>
+                        <th scope="col">Situação</th>
+                        <th scope="col">Nota</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({ assessment, grade }) => {
+                        const gradeState = grade === undefined ? 'pending' : grade.valor === 0 ? 'zero' : 'recorded';
+                        return (
+                          <tr
+                            key={assessment.id}
+                            data-testid={`grade-row-${assessment.id}`}
+                            data-grade-state={gradeState}
+                          >
+                            <th scope="row">{assessment.titulo}</th>
+                            <td>{assessment.peso}</td>
+                            <td>{assessment.data ? displayDate(assessment.data) : 'Não agendada'}</td>
+                            <td>
+                              <span className="status-tag">
+                                {grade === undefined ? 'Sem lançamento' : grade.valor === 0 ? 'Zero lançado' : 'Lançada'}
                               </span>
-                            ) : grade.valor === 0 ? (
-                              <span
-                                className="status-pill status-zero"
-                                data-testid={`grade-value-${assessment.id}`}
-                                data-grade-state="zero"
-                              >
-                                <strong>{decimal.format(grade.valor)}</strong>
-                              </span>
-                            ) : (
-                              <span
-                                className="status-pill status-recorded"
-                                data-testid={`grade-value-${assessment.id}`}
-                                data-grade-state="recorded"
-                              >
-                                <strong>{decimal.format(grade.valor)}</strong>
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p data-testid="grade-average">
-                <strong>
-                  Média {missing ? 'parcial' : 'completa'}: {average === null ? 'Sem notas lançadas' : decimal.format(average)}
-                </strong>{' '}
-                · {missing} {missing === 1 ? 'pendência' : 'pendências'}
-              </p>
-            </article>
-          );
-        })}
+                            </td>
+                            <td>
+                              {grade === undefined ? (
+                                <span
+                                  className="status-pill status-pending"
+                                  data-testid={`grade-value-${assessment.id}`}
+                                  data-grade-state="pending"
+                                >
+                                  Pendente
+                                </span>
+                              ) : grade.valor === 0 ? (
+                                <span
+                                  className="status-pill status-zero"
+                                  data-testid={`grade-value-${assessment.id}`}
+                                  data-grade-state="zero"
+                                >
+                                  <strong>{decimal.format(grade.valor)}</strong>
+                                </span>
+                              ) : (
+                                <span
+                                  className="status-pill status-recorded"
+                                  data-testid={`grade-value-${assessment.id}`}
+                                  data-grade-state="recorded"
+                                >
+                                  <strong>{decimal.format(grade.valor)}</strong>
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p data-testid="grade-average">
+                  <strong>
+                    Média {missing ? 'parcial' : 'completa'}: {average === null ? 'Sem notas lançadas' : decimal.format(average)}
+                  </strong>{' '}
+                  · {missing} {missing === 1 ? 'pendência' : 'pendências'}
+                </p>
+              </article>
+            );
+          })}
       </section>
 
       <section className="stack" aria-labelledby="attendance-title">
@@ -340,82 +370,87 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
           <p className="muted">Cada aula vale uma unidade nesta demonstração. Registros ausentes permanecem pendentes.</p>
         </div>
         {!lessons.length && <p className="card">Nenhuma aula foi registrada nesta oferta.</p>}
-        {enrollments.map(enrollment => {
-          const rows = lessons.map(lesson => ({
-            lesson,
-            attendance: state.frequencias.find(item => item.aula_id === lesson.id && item.matricula_id === enrollment.id),
-          }));
-          const present = rows.filter(item => item.attendance?.status === 'presente').length;
-          const absent = rows.filter(item => item.attendance?.status === 'falta').length;
-          const pending = rows.length - present - absent;
-          const percent = present + absent ? (present / (present + absent)) * 100 : null;
-          const captionId = `attendance-caption-${enrollment.id}`;
-          return (
-            <article key={enrollment.id} className="card stack" data-testid={`attendance-card-${enrollment.id}`}>
-              <h3>{state.alunos.find(item => item.id === enrollment.aluno_id)?.nome ?? 'Aluno da oferta'}</h3>
-              <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={captionId}>
-                <table>
-                  <caption id={captionId}>Presenças em {subjectName(offer.disciplina_id)}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Aula</th>
-                      <th scope="col">Data</th>
-                      <th scope="col">Registro</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(({ lesson, attendance }) => {
-                      const attendanceState = attendance === undefined ? 'pending' : attendance.status;
-                      return (
-                        <tr
-                          key={lesson.id}
-                          data-testid={`attendance-row-${lesson.id}`}
-                          data-attendance-state={attendanceState}
-                        >
-                          <th scope="row">{lesson.titulo}</th>
-                          <td>{displayDate(lesson.data)}</td>
-                          <td>
-                            {attendance === undefined ? (
-                              <span
-                                className="status-pill status-pending"
-                                data-testid={`attendance-value-${lesson.id}`}
-                                data-attendance-state="pending"
-                              >
-                                Pendente
-                              </span>
-                            ) : attendance.status === 'presente' ? (
-                              <span
-                                className="status-pill status-present"
-                                data-testid={`attendance-value-${lesson.id}`}
-                                data-attendance-state="presente"
-                              >
-                                P · Presente
-                              </span>
-                            ) : (
-                              <span
-                                className="status-pill status-absent"
-                                data-testid={`attendance-value-${lesson.id}`}
-                                data-attendance-state="falta"
-                              >
-                                F · Falta
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p data-testid="attendance-summary">
-                {present} presença(s) · {absent} falta(s) · {pending} pendência(s).{' '}
-                <strong>
-                  Frequência {pending ? 'parcial' : ''}: {percent === null ? 'Sem registros' : `${decimal.format(percent)}%`}
-                </strong>
-              </p>
-            </article>
-          );
-        })}
+        {!enrollments.length && <p className="card">Nenhuma matrícula ativa nesta oferta.</p>}
+        {lessons.length > 0 &&
+          enrollments.map(enrollment => {
+            const studentName = state.alunos.find(item => item.id === enrollment.aluno_id)?.nome ?? 'Aluno da oferta';
+            const rows = lessons.map(lesson => ({
+              lesson,
+              attendance: state.frequencias.find(item => item.aula_id === lesson.id && item.matricula_id === enrollment.id),
+            }));
+            const present = rows.filter(item => item.attendance?.status === 'presente').length;
+            const absent = rows.filter(item => item.attendance?.status === 'falta').length;
+            const pending = rows.length - present - absent;
+            const percent = present + absent ? (present / (present + absent)) * 100 : null;
+            const captionId = `attendance-caption-${enrollment.id}`;
+            return (
+              <article key={enrollment.id} className="card stack" data-testid={`attendance-card-${enrollment.id}`}>
+                <h3>{studentName}</h3>
+                <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={captionId}>
+                  <table>
+                    <caption id={captionId}>
+                      Presenças em {subjectName(offer.disciplina_id)} — {studentName}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Aula</th>
+                        <th scope="col">Data</th>
+                        <th scope="col">Registro</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({ lesson, attendance }) => {
+                        const attendanceState = attendance === undefined ? 'pending' : attendance.status;
+                        return (
+                          <tr
+                            key={lesson.id}
+                            data-testid={`attendance-row-${lesson.id}`}
+                            data-attendance-state={attendanceState}
+                          >
+                            <th scope="row">{lesson.titulo}</th>
+                            <td>{displayDate(lesson.data)}</td>
+                            <td>
+                              {attendance === undefined ? (
+                                <span
+                                  className="status-pill status-pending"
+                                  data-testid={`attendance-value-${lesson.id}`}
+                                  data-attendance-state="pending"
+                                >
+                                  Pendente
+                                </span>
+                              ) : attendance.status === 'presente' ? (
+                                <span
+                                  className="status-pill status-present"
+                                  data-testid={`attendance-value-${lesson.id}`}
+                                  data-attendance-state="presente"
+                                >
+                                  P · Presente
+                                </span>
+                              ) : (
+                                <span
+                                  className="status-pill status-absent"
+                                  data-testid={`attendance-value-${lesson.id}`}
+                                  data-attendance-state="falta"
+                                >
+                                  F · Falta
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p data-testid="attendance-summary">
+                  {present} presença(s) · {absent} falta(s) · {pending} pendência(s).{' '}
+                  <strong>
+                    Frequência{pending ? ' parcial' : ''}: {percent === null ? 'Sem registros' : `${decimal.format(percent)}%`}
+                  </strong>
+                </p>
+              </article>
+            );
+          })}
       </section>
 
       <div className="grid">
@@ -470,6 +505,9 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
               onSaved={onChange}
               notify={notify}
               onSessionError={onSessionError}
+              onError={() => {
+                assessmentTitleRef.current?.focus();
+              }}
               action={data =>
                 repo.save('avaliacoes', {
                   oferta_id: offer.id,
@@ -479,18 +517,49 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                 })
               }
             >
-              <label className="field">
-                Título da avaliação
-                <input name="titulo" required maxLength={150} />
-              </label>
-              <label className="field">
-                Peso positivo
-                <input name="peso" type="number" step="0.01" min="0.01" defaultValue="1" required />
-              </label>
-              <label className="field">
-                Data da avaliação (opcional)
-                <input name="data" type="date" />
-              </label>
+              {({ error, errorId, clearError }) => (
+                <>
+                  <div className="field">
+                    <label htmlFor={assessmentTitleId}>Título da avaliação</label>
+                    <input
+                      ref={assessmentTitleRef}
+                      id={assessmentTitleId}
+                      name="titulo"
+                      required
+                      maxLength={150}
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={assessmentWeightId}>Peso positivo</label>
+                    <input
+                      id={assessmentWeightId}
+                      name="peso"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      defaultValue="1"
+                      required
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={assessmentDateId}>Data da avaliação (opcional)</label>
+                    <input
+                      id={assessmentDateId}
+                      name="data"
+                      type="date"
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                </>
+              )}
             </EntryForm>
 
             <EntryForm
@@ -521,9 +590,19 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
             >
               {({ error, errorId, clearError }) => (
                 <>
-                  <label className="field">
-                    Aluno para nota
+                  {(!enrollments.length || !assessments.length) && (
+                    <p className="field-hint">
+                      {!enrollments.length && !assessments.length
+                        ? 'Esta oferta ainda não tem alunos matriculados nem avaliações criadas.'
+                        : !enrollments.length
+                          ? 'Aguarde matrículas ativas nesta oferta para lançar notas.'
+                          : 'Crie ao menos uma avaliação nesta oferta antes de lançar notas.'}
+                    </p>
+                  )}
+                  <div className="field">
+                    <label htmlFor={gradeStudentId}>Aluno para nota</label>
                     <select
+                      id={gradeStudentId}
                       name="matricula_id"
                       required
                       defaultValue=""
@@ -541,10 +620,11 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                         </option>
                       ))}
                     </select>
-                  </label>
-                  <label className="field">
-                    Avaliação
+                  </div>
+                  <div className="field">
+                    <label htmlFor={gradeAssessmentFieldId}>Avaliação</label>
                     <select
+                      id={gradeAssessmentFieldId}
                       name="avaliacao_id"
                       required
                       defaultValue=""
@@ -562,7 +642,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
                   {gradeEnrollmentId && gradeAssessmentId && (
                     <p className="field-hint" data-testid="grade-selection-status">
                       {selectedGradeRecord === undefined
@@ -572,20 +652,21 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                           : `Situação atual: ${decimal.format(selectedGradeRecord.valor)}. Salvar substituirá este registro.`}
                     </p>
                   )}
-                  <label className="field">
-                    Nota (0 a 10)
+                  <div className="field">
+                    <label htmlFor={gradeValueId}>Nota (0 a 10)</label>
                     <input
                       ref={gradeInputRef}
+                      id={gradeValueId}
                       name="valor"
                       inputMode="decimal"
                       placeholder="Ex.: 8,75"
                       required
                       aria-invalid={error ? 'true' : 'false'}
-                      aria-describedby={error ? `grade-help ${errorId}` : 'grade-help'}
+                      aria-describedby={error ? `${gradeHelpId} ${errorId}` : gradeHelpId}
                       onChange={clearError}
                     />
-                  </label>
-                  <p id="grade-help" className="muted">
+                  </div>
+                  <p id={gradeHelpId} className="muted small">
                     Use até duas casas decimais. Zero é válido; vazio não será salvo.
                   </p>
                 </>
@@ -597,16 +678,40 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
               onSaved={onChange}
               notify={notify}
               onSessionError={onSessionError}
+              onError={() => {
+                lessonTitleRef.current?.focus();
+              }}
               action={data => repo.save('aulas', { oferta_id: offer.id, titulo: text(data, 'titulo'), data: text(data, 'data') })}
             >
-              <label className="field">
-                Título da aula
-                <input name="titulo" required maxLength={150} />
-              </label>
-              <label className="field">
-                Data da aula
-                <input name="data" type="date" required />
-              </label>
+              {({ error, errorId, clearError }) => (
+                <>
+                  <div className="field">
+                    <label htmlFor={lessonTitleId}>Título da aula</label>
+                    <input
+                      ref={lessonTitleRef}
+                      id={lessonTitleId}
+                      name="titulo"
+                      required
+                      maxLength={150}
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={lessonDateId}>Data da aula</label>
+                    <input
+                      id={lessonDateId}
+                      name="data"
+                      type="date"
+                      required
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                </>
+              )}
             </EntryForm>
 
             <EntryForm
@@ -638,9 +743,19 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
             >
               {({ error, errorId, clearError }) => (
                 <>
-                  <label className="field">
-                    Aluno para frequência
+                  {(!enrollments.length || !lessons.length) && (
+                    <p className="field-hint">
+                      {!enrollments.length && !lessons.length
+                        ? 'Esta oferta ainda não tem alunos matriculados nem aulas registradas.'
+                        : !enrollments.length
+                          ? 'Aguarde matrículas ativas nesta oferta para registrar frequência.'
+                          : 'Registre ao menos uma aula nesta oferta antes de lançar frequência.'}
+                    </p>
+                  )}
+                  <div className="field">
+                    <label htmlFor={attendanceStudentId}>Aluno para frequência</label>
                     <select
+                      id={attendanceStudentId}
                       name="matricula_id"
                       required
                       defaultValue=""
@@ -658,10 +773,11 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                         </option>
                       ))}
                     </select>
-                  </label>
-                  <label className="field">
-                    Aula
+                  </div>
+                  <div className="field">
+                    <label htmlFor={attendanceLessonFieldId}>Aula</label>
                     <select
+                      id={attendanceLessonFieldId}
                       name="aula_id"
                       required
                       defaultValue=""
@@ -679,7 +795,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
                   {attendanceEnrollmentId && attendanceLessonId && (
                     <p className="field-hint" data-testid="attendance-selection-status">
                       {selectedAttendanceRecord === undefined
@@ -689,10 +805,11 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                           : 'Situação atual: F · Falta. Salvar substituirá este registro.'}
                     </p>
                   )}
-                  <label className="field">
-                    Presença ou falta
+                  <div className="field">
+                    <label htmlFor={attendanceStatusId}>Presença ou falta</label>
                     <select
                       ref={attendanceStatusRef}
+                      id={attendanceStatusId}
                       name="status"
                       required
                       defaultValue=""
@@ -706,7 +823,7 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                       <option value="presente">P · Presente</option>
                       <option value="falta">F · Falta</option>
                     </select>
-                  </label>
+                  </div>
                 </>
               )}
             </EntryForm>
@@ -716,6 +833,9 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
               onSaved={onChange}
               notify={notify}
               onSessionError={onSessionError}
+              onError={() => {
+                materialUrlRef.current?.focus();
+              }}
               action={data =>
                 repo.save('materiais', {
                   oferta_id: offer.id,
@@ -725,21 +845,43 @@ export function Academic({ repo, state, profile, onChange, notify, onSessionErro
                 })
               }
             >
-              <label className="field">
-                Título do material
-                <input name="titulo" required maxLength={150} />
-              </label>
-              <label className="field">
-                Descrição (opcional)
-                <textarea name="descricao" rows={3} maxLength={2000} />
-              </label>
-              <label className="field">
-                URL do material
-                <input name="url" type="url" placeholder="https://" required aria-describedby="url-help" />
-              </label>
-              <p id="url-help" className="muted">
-                Informe um link HTTP ou HTTPS. Arquivos e vídeos não são incorporados à página.
-              </p>
+              {({ error, errorId, clearError }) => (
+                <>
+                  <div className="field">
+                    <label htmlFor={materialTitleId}>Título do material</label>
+                    <input
+                      id={materialTitleId}
+                      name="titulo"
+                      required
+                      maxLength={150}
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={clearError}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={materialDescId}>Descrição (opcional)</label>
+                    <textarea id={materialDescId} name="descricao" rows={3} maxLength={2000} onChange={clearError} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={materialUrlId}>URL do material</label>
+                    <input
+                      ref={materialUrlRef}
+                      id={materialUrlId}
+                      name="url"
+                      type="url"
+                      placeholder="https://"
+                      required
+                      aria-invalid={error ? 'true' : 'false'}
+                      aria-describedby={error ? `${urlHelpId} ${errorId}` : urlHelpId}
+                      onChange={clearError}
+                    />
+                  </div>
+                  <p id={urlHelpId} className="muted small">
+                    Informe um link HTTP ou HTTPS. Arquivos e vídeos não são incorporados à página.
+                  </p>
+                </>
+              )}
             </EntryForm>
           </div>
         </section>
