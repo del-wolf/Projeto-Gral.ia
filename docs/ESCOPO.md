@@ -1,6 +1,6 @@
 # Cânone de escopo e consolidação documental
 
-Revisão 1.2 — 05/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
+Revisão 1.3 — 07/12/2026. Consolidação da decisão de 17/11/2026 e da especificação v4. Não representa comprovação de implementação.
 
 ## Escopo obrigatório
 Aluno, professor e reserva de salas/laboratórios. Secretaria futura; biblioteca opcional. Admin técnico mínimo, catálogo, ofertas e matrículas são apoio e não constituem secretaria.
@@ -31,6 +31,11 @@ React, TypeScript, Vite, Supabase Auth/API, PostgreSQL/RLS, Cypress, Vitest e Gi
 
 O site oficial previsto é `gralia.com.br`; `app`, `demo`, `staging`, `docs`, `pesquisa` e `status` são subdomínios candidatos, não serviços já ativos. Até validação de DNS/HTTPS, preservar os endereços existentes do GitHub Pages.
 
+## Identidade visual (D23)
+**D23 — Identidade visual oficial.** Símbolo A — Gralha, aprovado pelo autor, com geometria original da proposta v0.2 preservada. Slogan oficial: **Conhecimento que cria raízes.** O Gral.ia Brand System v1.0 é a referência vigente, com wordmark, mascote B+C, paleta e tipografia Manrope/Inter preservados. A assinatura publicitária secundária “Seu aprendizado. Mais perto.” continua candidata. Não redesenhar ou substituir a marca sem autorização expressa. A aprovação não comprova implantação, registro no INPI, conformidade integral de acessibilidade ou validação de impressão. As propostas anteriores são históricas.
+
+[Manual e matrizes oficiais](brand/README.md).
+
 ## UX e regras
 Referência visual: pacote UX/UI de 26/11, paleta #102A43, #1D5FA7, #D3A547, #F5F8FC, #17212F; Manrope/Inter e mascote B+C. A adoção efetiva no código requer verificação. F01–F04 são fluxos de produto; D01 é percurso acadêmico de demonstração. Dados sintéticos e seleção fictícia só na demo. Nota pendente não é zero; frequência pendente não é falta. Professor escreve apenas na oferta atribuída; aluno lê apenas seus dados. Reserva deve impedir sobreposição no banco, com intervalos adjacentes permitidos. Aluno consulta disponibilidade sem dados de terceiros. Convenções acadêmicas não são regulamento oficial do CEDUP.
 
@@ -42,3 +47,4 @@ Decisão expressa do autor > cânone > decisões técnicas e GRF v4 > UX atual >
 - 26/11: fluxogramas e pranchas atualizados para aluno, professor e reservas.
 - 04/12: reconciliação RF/GRF, esclarecimento da infraestrutura técnica, referência visual e separação da pesquisa; atualização do README sem apagar coletor ou código.
 - 05/12: domínio gralia.com.br adquirido pelo autor; Cloudflare Workers Static Assets principal, Vercel secundária e GitHub Pages contingência da demo. Decisão D22; ativação pendente.
+- 07/12: símbolo A e slogan oficial confirmados pelo autor; Brand System v1.0 (D23); adoção no código e publicação a validar.
