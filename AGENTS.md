@@ -24,6 +24,12 @@ Turmas, ofertas, cadastros e matrículas dão suporte aos três módulos. O admi
 
 Codex e Antigravity devem manter os builds demo e integrado separados. Não modificar DNS, credenciais, ambiente remoto, workflows de publicação ou recursos pagos sem tarefa e autorização específicas. Manter o endereço de contingência, testar rollback e registrar evidências por provedor/ambiente. A escolha não autoriza deploy.
 
+## Identidade visual (D23)
+
+**D23 — Identidade visual oficial.** Símbolo A — Gralha, aprovado pelo autor, com geometria original da proposta v0.2 preservada. Slogan oficial: **Conhecimento que cria raízes.** O Gral.ia Brand System v1.0 é a referência vigente, com wordmark, mascote B+C, paleta e tipografia Manrope/Inter preservados. A assinatura publicitária secundária “Seu aprendizado. Mais perto.” continua candidata. Não redesenhar ou substituir a marca sem autorização expressa. A aprovação não comprova implantação, registro no INPI, conformidade integral de acessibilidade ou validação de impressão. As propostas anteriores são históricas.
+
+Consultar [ativos e instruções oficiais](docs/brand/README.md); usar os SVGs canônicos sem alterar sua geometria. Validar favicon, marca, contraste e builds demo/integrado antes de publicar.
+
 ## Responsabilidades
 
 | Quem | Onde trabalha e o que entrega |
