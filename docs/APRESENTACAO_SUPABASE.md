@@ -4,7 +4,7 @@ O projeto autorizado é `gralia-apresentacao` (`lpcmbussswibfgomxzgm`, `sa-east-
 
 ## Autenticação e seed
 
-Na configuração de Auth do projeto, desabilite o cadastro público e o acesso anônimo. Configure `GRALIA_APRESENTACAO_SECRET_KEY` e `GRALIA_APRESENTACAO_SENHA` em um ambiente privado. Use uma senha sintética exclusiva da apresentação, com pelo menos 16 caracteres. Guarde os valores fora do Git e das variáveis `VITE_`.
+Na configuração de Auth do projeto, desabilite o cadastro público e o acesso anônimo. Configure `GRALIA_APRESENTACAO_SECRET_KEY` no ambiente privado. Para a apresentação publicada, aponte `GRALIA_APRESENTACAO_ARQUIVO_SENHAS` para um JSON privado com uma senha aleatória distinta de pelo menos 16 caracteres por alias (`ADMIN-QA`, `PROF-A`, `PROF-B`, `ALUNO-A` e `ALUNO-B`). Guarde esse arquivo fora do repositório, com leitura restrita ao proprietário. O procedimento anterior com `GRALIA_APRESENTACAO_SENHA` continua disponível para ambientes de teste com uma senha compartilhada.
 
 Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em `.env.supabase.local` na raiz, usando apenas a URL e a chave publicável desse projeto. Execute na raiz:
 

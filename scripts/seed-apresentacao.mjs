@@ -5,7 +5,8 @@ import { createClient } from '@supabase/supabase-js'
 
 const url = 'https://lpcmbussswibfgomxzgm.supabase.co'
 const { VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: publicKey,
-  GRALIA_APRESENTACAO_SECRET_KEY: secretKey, GRALIA_APRESENTACAO_SENHA: password } = process.env
+  GRALIA_APRESENTACAO_SECRET_KEY: secretKey, GRALIA_APRESENTACAO_SENHA: password,
+  GRALIA_APRESENTACAO_ARQUIVO_SENHAS: passwordFile } = process.env
 const options = {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   global: { fetch: (input, init) => fetch(input, { ...init, redirect: 'error' }) },
@@ -20,7 +21,7 @@ function checked({ data, error }, operation) {
 
 async function run() {
   if (VITE_SUPABASE_URL !== url || !publicKey?.startsWith('sb_publishable_') ||
-      !secretKey?.startsWith('sb_secret_') || !(password?.length >= 16)) {
+      !secretKey?.startsWith('sb_secret_') || (!passwordFile && !(password?.length >= 16))) {
     throw new Error('Confira o destino da apresentação, a chave publicável, a chave administrativa e a senha sintética.')
   }
 
@@ -34,6 +35,19 @@ async function run() {
   if (fixture.fixture_version !== '1.0' || fixture.profiles.some(item => !item.email_fixture.endsWith('@example.test'))) {
     throw new Error('Fixture acadêmica sintética 1.0 esperada.')
   }
+  let passwordsByAlias
+  if (passwordFile) {
+    try {
+      passwordsByAlias = JSON.parse(await readFile(passwordFile, 'utf8'))
+    } catch {
+      throw new Error('O arquivo privado de senhas precisa ser um JSON legível.')
+    }
+    const values = fixture.profiles.map(item => passwordsByAlias?.[item.alias])
+    if (values.some(value => typeof value !== 'string' || value.length < 16) || new Set(values).size !== values.length) {
+      throw new Error('Cada conta sintética precisa de uma senha exclusiva de pelo menos 16 caracteres.')
+    }
+  }
+  const passwordFor = item => passwordsByAlias?.[item.alias] ?? password
   const service = createClient(url, secretKey, options)
   const accounts = new Map()
   for (let page = 1; ; page += 1) {
@@ -45,7 +59,7 @@ async function run() {
   for (const item of fixture.profiles) {
     const existing = accounts.get(item.email_fixture)
     const user = existing ?? checked(await service.auth.admin.createUser({
-      email: item.email_fixture, password, email_confirm: true,
+      email: item.email_fixture, password: passwordFor(item), email_confirm: true,
     }), `criar conta ${item.alias}`).user
     ids.set(item.id, user.id)
   }
@@ -73,7 +87,7 @@ async function run() {
   async function login(alias) {
     const item = fixture.profiles.find(profile => profile.alias === alias)
     const client = createClient(url, publicKey, options)
-    const { user } = checked(await client.auth.signInWithPassword({ email: item.email_fixture, password }), `autenticar ${alias}`)
+    const { user } = checked(await client.auth.signInWithPassword({ email: item.email_fixture, password: passwordFor(item) }), `autenticar ${alias}`)
     const profile = checked(await client.from('profiles').select('papel').eq('id', user.id).single(), `ler perfil ${alias}`)
     assert.equal(profile.papel, item.papel)
     return client
