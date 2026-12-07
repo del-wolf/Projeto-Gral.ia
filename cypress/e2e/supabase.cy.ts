@@ -4,8 +4,8 @@
 type Counts = { total: number; activeTarget: number }
 type RpcResult = { status: number; errorCode: string | null; rejected: boolean; before: Counts; after: Counts }
 
-const login = () => {
-  cy.task<{ email: string; password: string }>('browserAdminCredentials', null, { log: false }).then(credentials => {
+const login = (alias = 'ADMIN-QA') => {
+  cy.task<{ email: string; password: string }>('browserCredentials', alias, { log: false }).then(credentials => {
     cy.get('input[type="email"]').type(credentials.email, { log: false })
     cy.get('input[type="password"]').type(credentials.password, { log: false })
     cy.contains('button', /^Entrar$/).click()
@@ -18,16 +18,19 @@ const search = () => {
   cy.contains('Aluno Teste A').should('be.visible')
 }
 
-describe('Gral.ia — casos acadêmicos com Auth/Data API Supabase local reais', () => {
+beforeEach(() => {
+  cy.task<Counts>('prepareSupabaseFixture', null, { log: false }).then(baseline => {
+    expect(baseline.total, 'fixture reiniciada independentemente do caso anterior').to.equal(2)
+    expect(baseline.activeTarget, 'par acadêmico inicia ausente').to.equal(0)
+  })
+  cy.visit('/')
+  cy.contains('Demonstração com dados fictícios').should('not.exist')
+  cy.get('#demo-account').should('not.exist')
+  cy.contains('button', 'Restaurar demonstração').should('not.exist')
+})
+
+describe('Gral.ia — matrículas com Auth e Data API', () => {
   beforeEach(() => {
-    cy.task<Counts>('prepareSupabaseFixture', null, { log: false }).then(baseline => {
-      expect(baseline.total, 'fixture reiniciada independentemente do caso anterior').to.equal(2)
-      expect(baseline.activeTarget, 'par acadêmico inicia ausente').to.equal(0)
-    })
-    cy.visit('/')
-    cy.contains('Demonstração com dados fictícios').should('not.exist')
-    cy.get('#demo-account').should('not.exist')
-    cy.contains('button', 'Restaurar demonstração').should('not.exist')
     login()
     cy.contains('a', 'Matrículas').click()
   })
@@ -104,5 +107,99 @@ describe('Gral.ia — casos acadêmicos com Auth/Data API Supabase local reais',
       })
     }
     cy.task<Counts>('independentEnrollmentCount', null, { log: false }).then(after => expect(after).to.deep.equal({ total: 2, activeTarget: 0 }))
+  })
+})
+
+describe('Gral.ia — diário e boletim com Auth e Data API', () => {
+  const selectWeb = () => {
+    cy.contains('[data-testid="academic-offer"] option', 'OF-PWEB-3A').then(option => {
+      cy.get('[data-testid="academic-offer"]').select(String(option.val()))
+    })
+  }
+  const record = (title: string) => cy.contains('tr', title).find('td').last()
+  const save = (assessment: string, value: string) => {
+    cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
+      cy.get('[name="matricula_id"]').select('Aluno Teste A')
+      cy.get('[name="avaliacao_id"]').select(assessment)
+      cy.get('[name="valor"]').clear().type(value)
+      cy.contains('button', 'Salvar').click()
+    })
+    cy.wait('@saveGrade').its('response.statusCode').should('be.within', 200, 299)
+  }
+
+  it('CT-GR-013 preserva zero e decimais entre sessões e restringe a oferta', () => {
+    cy.task('otherTeacherGrade', null, { log: false }).should('deep.equal', { status: 403, code: '42501' })
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    selectWeb()
+    record('A3-PWEB').should('have.text', 'Pendente')
+    cy.intercept('POST', '**/rest/v1/notas*').as('saveGrade')
+    save('A3-PWEB', '0')
+    cy.get('[data-testid="grade-average"]').should('contain.text', 'Média completa: 5,50')
+    cy.reload()
+    selectWeb()
+    record('A3-PWEB').should('have.text', '0,00')
+    save('A1-PWEB', '8,75')
+    record('A1-PWEB').should('have.text', '8,75')
+    cy.contains('button', 'Sair').click()
+
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    record('A3-PWEB').should('have.text', '0,00')
+    cy.reload()
+    record('A3-PWEB').should('have.text', '0,00')
+    record('A1-PWEB').should('have.text', '8,75')
+    cy.screenshot('CT-GR-013/boletim-apos-recarga', { capture: 'fullPage' })
+    cy.task('otherStudentGrades', null, { log: false }).should('deep.equal', ['A1-BD'])
+    cy.task('recordCase', {
+      id: 'CT-GR-013', requisito: 'GRF-07', status: 'Aprovado',
+      obtido: 'ALUNO-A releu A3 igual a zero e A1 igual a 8,75. ALUNO-B recebeu apenas A1-BD. O banco rejeitou PROF-B com 42501.',
+    }, { log: false })
+  })
+
+  it('CT-GR-017 persiste presença e falta sem duplicar o par aula e matrícula', () => {
+    const lesson = 'Aula demonstrativa 3'
+    const attendance = (status: 'presente' | 'falta') => {
+      cy.get('form[aria-label="Registrar ou editar frequência"]').within(() => {
+        cy.get('[name="matricula_id"]').select('Aluno Teste A')
+        cy.contains('option', lesson).then(option => cy.get('[name="aula_id"]').select(String(option.val())))
+        cy.get('[name="status"]').select(status)
+        cy.contains('button', 'Salvar').click()
+      })
+      cy.wait('@saveAttendance').its('response.statusCode').should('be.within', 200, 299)
+    }
+
+    cy.task('otherTeacherAttendance', null, { log: false }).should('deep.equal', { status: 403, code: '42501' })
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    record(lesson).should('have.text', 'Pendente')
+    cy.contains('button', 'Sair').click()
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    selectWeb()
+    record(lesson).should('have.text', 'Pendente')
+    cy.intercept('POST', '**/rest/v1/frequencias*').as('saveAttendance')
+    attendance('presente')
+    cy.get('[data-testid="attendance-summary"]').should('contain.text', '66,67%')
+    cy.reload()
+    selectWeb()
+    record(lesson).should('have.text', 'P · Presente')
+    attendance('falta')
+    record(lesson).should('have.text', 'F · Falta')
+    attendance('falta')
+    cy.task('attendanceRecords', 'ALUNO-A', { log: false }).should('deep.equal', ['falta'])
+    cy.task('attendanceRecords', 'ALUNO-B', { log: false }).should('deep.equal', [])
+    cy.contains('button', 'Sair').click()
+
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.reload()
+    record(lesson).should('have.text', 'F · Falta')
+    cy.get('[data-testid="attendance-summary"]').should('contain.text', '33,33%')
+    cy.screenshot('CT-GR-017/frequencia-apos-recarga', { capture: 'fullPage' })
+    cy.task('recordCase', {
+      id: 'CT-GR-017', requisito: 'GRF-08', status: 'Aprovado',
+      obtido: 'O reenvio deixou uma falta na aula 3 de ALUNO-A. ALUNO-B recebeu zero linhas para o par. O banco rejeitou PROF-B com 42501.',
+    }, { log: false })
   })
 })
