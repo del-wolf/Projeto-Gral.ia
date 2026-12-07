@@ -1,0 +1,458 @@
+{
+  "mode": "postgresql-rls-disposable",
+  "authTransport": "NÃO EXECUTADO: GoTrue/JWT assinado/HTTP; identidades simuladas via SET LOCAL, sem bypass na operação testada",
+  "fixtureVersion": "1.0",
+  "startedAt": "2026-12-07T08-53-39-416Z",
+  "results": [
+    {
+      "id": "SQL-RLS-todas-tabelas",
+      "status": "APROVADO",
+      "expected": "RLS habilitado em todas as 15 tabelas de domínio",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:44.503Z",
+      "ended": "2026-12-07T08:53:44.844Z"
+    },
+    {
+      "id": "SQL-grants-sem-delete",
+      "status": "APROVADO",
+      "expected": "Nenhuma tabela de domínio concede DELETE a anon ou authenticated",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:44.844Z",
+      "ended": "2026-12-07T08:53:49.838Z"
+    },
+    {
+      "id": "SQL-RLS-notas-ALUNO-A",
+      "status": "APROVADO",
+      "expected": "Perfil ALUNO-A lê 2 notas, sem acesso cruzado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:49.838Z",
+      "ended": "2026-12-07T08:53:50.307Z"
+    },
+    {
+      "id": "SQL-RLS-notas-ALUNO-B",
+      "status": "APROVADO",
+      "expected": "Perfil ALUNO-B lê 1 notas, sem acesso cruzado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:50.308Z",
+      "ended": "2026-12-07T08:53:50.853Z"
+    },
+    {
+      "id": "SQL-RLS-notas-PROF-A",
+      "status": "APROVADO",
+      "expected": "Perfil PROF-A lê 2 notas, sem acesso cruzado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:50.854Z",
+      "ended": "2026-12-07T08:53:51.387Z"
+    },
+    {
+      "id": "SQL-RLS-notas-PROF-B",
+      "status": "APROVADO",
+      "expected": "Perfil PROF-B lê 1 notas, sem acesso cruzado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:51.387Z",
+      "ended": "2026-12-07T08:53:51.861Z"
+    },
+    {
+      "id": "SQL-RLS-notas-ADMIN-QA",
+      "status": "APROVADO",
+      "expected": "Perfil ADMIN-QA lê 0 notas, sem acesso cruzado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:51.861Z",
+      "ended": "2026-12-07T08:53:52.213Z"
+    },
+    {
+      "id": "SQL-admin-sem-pedagogico",
+      "status": "APROVADO",
+      "expected": "Admin não lê frequência, avaliações, aulas ou materiais",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:52.213Z",
+      "ended": "2026-12-07T08:53:52.594Z"
+    },
+    {
+      "id": "SQL-profile-sem-escalacao",
+      "status": "APROVADO",
+      "expected": "Usuário não pode mudar o próprio papel nem criar admin",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:52.594Z",
+      "ended": "2026-12-07T08:53:53.223Z"
+    },
+    {
+      "id": "SQL-claims-forjadas",
+      "status": "APROVADO",
+      "expected": "Papel em user_metadata/JWT simulado não substitui profile protegido",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:53.224Z",
+      "ended": "2026-12-07T08:53:53.693Z"
+    },
+    {
+      "id": "SQL-sujeito-ausente",
+      "status": "APROVADO",
+      "expected": "Sem sujeito Auth não há operação ou disponibilidade de dados privados",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:53.693Z",
+      "ended": "2026-12-07T08:53:54.208Z"
+    },
+    {
+      "id": "SQL-anon-sem-dados",
+      "status": "APROVADO",
+      "expected": "Anon não lê tabelas nem chama operação de matrícula",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:54.209Z",
+      "ended": "2026-12-07T08:53:54.819Z"
+    },
+    {
+      "id": "CT-GR-001-SQL",
+      "status": "APROVADO",
+      "expected": "RPC admin persiste exatamente um vínculo ativo e consulta independente confirma",
+      "observed": "Zero antes; RPC confirmada/commit; uma linha ativa depois, consultada em conexão independente.",
+      "started": "2026-12-07T08:53:54.819Z",
+      "ended": "2026-12-07T08:53:55.430Z"
+    },
+    {
+      "id": "CT-GR-002-SQL",
+      "status": "APROVADO",
+      "expected": "RPC com array vazio rejeita e não altera as duas matrículas da fixture",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:55.431Z",
+      "ended": "2026-12-07T08:53:55.907Z"
+    },
+    {
+      "id": "SQL-matricula-lote-atomico",
+      "status": "APROVADO",
+      "expected": "Oferta inválida rejeita lote inteiro, preserva contagem",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:55.907Z",
+      "ended": "2026-12-07T08:53:56.579Z"
+    },
+    {
+      "id": "SQL-matricula-duplicada",
+      "status": "APROVADO",
+      "expected": "Uma oferta ativa rejeita lote inteiro sem criar oferta válida",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:56.579Z",
+      "ended": "2026-12-07T08:53:57.256Z"
+    },
+    {
+      "id": "SQL-matricula-entrada-repetida",
+      "status": "APROVADO",
+      "expected": "IDs repetidos na entrada rejeitados",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:57.256Z",
+      "ended": "2026-12-07T08:53:57.769Z"
+    },
+    {
+      "id": "SQL-matricula-inativo",
+      "status": "APROVADO",
+      "expected": "Aluno inativo não pode ser matriculado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:57.770Z",
+      "ended": "2026-12-07T08:53:58.399Z"
+    },
+    {
+      "id": "SQL-matricula-reativacao",
+      "status": "APROVADO",
+      "expected": "Reativação preserva ID original sem linha adicional",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:58.399Z",
+      "ended": "2026-12-07T08:53:59.276Z"
+    },
+    {
+      "id": "SQL-matricula-proibida-ALUNO-A",
+      "status": "APROVADO",
+      "expected": "Perfil sem permissão rejeitado antes de gravar",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:59.276Z",
+      "ended": "2026-12-07T08:53:59.825Z"
+    },
+    {
+      "id": "SQL-matricula-proibida-PROF-A",
+      "status": "APROVADO",
+      "expected": "Perfil sem permissão rejeitado antes de gravar",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:53:59.825Z",
+      "ended": "2026-12-07T08:54:00.301Z"
+    },
+    {
+      "id": "SQL-professor-oferta",
+      "status": "APROVADO",
+      "expected": "Docente cria avaliação própria, mas não de outro professor",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:00.302Z",
+      "ended": "2026-12-07T08:54:00.909Z"
+    },
+    {
+      "id": "SQL-nota-zero-pendente",
+      "status": "APROVADO",
+      "expected": "Nota ausente permanece pendente; zero é persistido como zero",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:00.909Z",
+      "ended": "2026-12-07T08:54:01.590Z"
+    },
+    {
+      "id": "SQL-nota-invalida--0.01",
+      "status": "APROVADO",
+      "expected": "Nota fora do contrato rejeitada no banco sem arredondamento silencioso",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:01.590Z",
+      "ended": "2026-12-07T08:54:01.979Z"
+    },
+    {
+      "id": "SQL-nota-invalida-10.01",
+      "status": "APROVADO",
+      "expected": "Nota fora do contrato rejeitada no banco sem arredondamento silencioso",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:01.979Z",
+      "ended": "2026-12-07T08:54:02.399Z"
+    },
+    {
+      "id": "SQL-nota-invalida-1.234",
+      "status": "APROVADO",
+      "expected": "Nota fora do contrato rejeitada no banco sem arredondamento silencioso",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:02.399Z",
+      "ended": "2026-12-07T08:54:02.762Z"
+    },
+    {
+      "id": "SQL-nota-invalida-'NaN'::numeric",
+      "status": "APROVADO",
+      "expected": "Nota fora do contrato rejeitada no banco sem arredondamento silencioso",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:02.763Z",
+      "ended": "2026-12-07T08:54:03.108Z"
+    },
+    {
+      "id": "SQL-nota-invalida-'Infinity'::numeric",
+      "status": "APROVADO",
+      "expected": "Nota fora do contrato rejeitada no banco sem arredondamento silencioso",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:03.108Z",
+      "ended": "2026-12-07T08:54:03.524Z"
+    },
+    {
+      "id": "SQL-integridade-oferta-nota",
+      "status": "APROVADO",
+      "expected": "FK composta rejeita nota com oferta diferente, mesmo como proprietário do banco",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:03.524Z",
+      "ended": "2026-12-07T08:54:03.866Z"
+    },
+    {
+      "id": "SQL-integridade-oferta-frequencia",
+      "status": "APROVADO",
+      "expected": "FK composta rejeita frequência com oferta diferente",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:03.866Z",
+      "ended": "2026-12-07T08:54:04.208Z"
+    },
+    {
+      "id": "SQL-frequencia-pendente",
+      "status": "APROVADO",
+      "expected": "Ausência fica sem registro; docente atribuído grava P uma vez",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:04.208Z",
+      "ended": "2026-12-07T08:54:05.049Z"
+    },
+    {
+      "id": "SQL-professor-acesso-cruzado",
+      "status": "APROVADO",
+      "expected": "Professor B não escreve nota/frequência na oferta do professor A",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:05.049Z",
+      "ended": "2026-12-07T08:54:05.603Z"
+    },
+    {
+      "id": "SQL-admin-aluno-sem-lancamento",
+      "status": "APROVADO",
+      "expected": "Admin técnico e aluno não lançam notas ou frequência",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:05.603Z",
+      "ended": "2026-12-07T08:54:06.343Z"
+    },
+    {
+      "id": "SQL-identidade-pedagogica-imutavel",
+      "status": "APROVADO",
+      "expected": "Oferta/id não podem ser transferidos em avaliação, aula, nota e frequência",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:06.343Z",
+      "ended": "2026-12-07T08:54:07.553Z"
+    },
+    {
+      "id": "SQL-matricula-cancelada-sem-lancamento",
+      "status": "APROVADO",
+      "expected": "Matrícula cancelada não recebe novas notas ou frequência",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:07.553Z",
+      "ended": "2026-12-07T08:54:08.318Z"
+    },
+    {
+      "id": "SQL-material-protocolo",
+      "status": "APROVADO",
+      "expected": "URL executável rejeitada; URL HTTPS segura persistida",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:08.319Z",
+      "ended": "2026-12-07T08:54:09.031Z"
+    },
+    {
+      "id": "SQL-reserva-validacao",
+      "status": "APROVADO",
+      "expected": "Reserva rejeita passado, fim inválido, data local diferente e sala inativa",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:09.031Z",
+      "ended": "2026-12-07T08:54:10.117Z"
+    },
+    {
+      "id": "SQL-reserva-aluno-negado",
+      "status": "APROVADO",
+      "expected": "Aluno pode consultar disponibilidade mas não reservar",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:10.117Z",
+      "ended": "2026-12-07T08:54:10.614Z"
+    },
+    {
+      "id": "SQL-reserva-professor-inativo",
+      "status": "APROVADO",
+      "expected": "Professor academicamente inativo não cria reserva",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:10.614Z",
+      "ended": "2026-12-07T08:54:11.243Z"
+    },
+    {
+      "id": "SQL-reserva-adjacencia-privacidade",
+      "status": "APROVADO",
+      "expected": "Adjacência aceita; sobreposição rejeita; aluno recebe só intervalo",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:11.243Z",
+      "ended": "2026-12-07T08:54:12.334Z"
+    },
+    {
+      "id": "SQL-reserva-cancelamento",
+      "status": "APROVADO",
+      "expected": "Outro professor não cancela; proprietário cancela e intervalo é liberado",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:12.334Z",
+      "ended": "2026-12-07T08:54:13.624Z"
+    },
+    {
+      "id": "SQL-reserva-admin-manutencao",
+      "status": "APROVADO",
+      "expected": "Admin cancela para manutenção, preserva autor/momento e não cria reserva",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:13.624Z",
+      "ended": "2026-12-07T08:54:14.560Z"
+    },
+    {
+      "id": "SQL-reserva-concorrencia",
+      "status": "APROVADO",
+      "expected": "Duas RPCs simultâneas: um sucesso, SQLSTATE 23P01 e uma reserva ativa",
+      "observed": {
+        "barrierBackend": "2026-12-07 08:54:15.92881+00",
+        "requests": [
+          {
+            "profile": "PROF-A",
+            "exit": 3,
+            "sqlstate": "23P01",
+            "stderr": "ERROR:  23P01: conflicting key value violates exclusion constraint \"reservas_sala_id_tstzrange_excl\"\nDETAIL:  Key conflicts with existing key.\nCONTEXT:  SQL statement \"insert into public.reservas(sala_id,inicio,fim,motivo,solicitante_profile_id) values(p_sala_id,p_inicio,p_fim,btrim(p_motivo),auth.uid()) returning id\"\nPL/pgSQL function public.reservar_sala(uuid,timestamp with time zone,timestamp with time zone,text) line 5 at SQL statement\nSCHEMA NAME:  public\nTABLE NAME:  reservas\nCONSTRAINT NAME:  reservas_sala_id_tstzrange_excl\nLOCATION:  check_exclusion_or_unique_constraint, execIndexing.c:879"
+          },
+          {
+            "profile": "PROF-B",
+            "exit": 0,
+            "sqlstate": "00000",
+            "stderr": ""
+          }
+        ],
+        "activeCount": 1
+      },
+      "started": "2026-12-07T08:54:14.560Z",
+      "ended": "2026-12-07T08:54:16.618Z"
+    },
+    {
+      "id": "SQL-reserva-insert-concorrente",
+      "status": "APROVADO",
+      "expected": "Dois INSERTs diretos simultâneos: um sucesso, SQLSTATE 23P01 e uma reserva ativa",
+      "observed": {
+        "barrierBackend": "2026-12-07 08:54:17.982906+00",
+        "requests": [
+          {
+            "profile": "PROF-A",
+            "exit": 3,
+            "sqlstate": "23P01",
+            "stderr": "ERROR:  23P01: conflicting key value violates exclusion constraint \"reservas_sala_id_tstzrange_excl\"\nDETAIL:  Key conflicts with existing key.\nSCHEMA NAME:  public\nTABLE NAME:  reservas\nCONSTRAINT NAME:  reservas_sala_id_tstzrange_excl\nLOCATION:  check_exclusion_or_unique_constraint, execIndexing.c:879"
+          },
+          {
+            "profile": "PROF-B",
+            "exit": 0,
+            "sqlstate": "00000",
+            "stderr": ""
+          }
+        ],
+        "activeCount": 1
+      },
+      "started": "2026-12-07T08:54:16.618Z",
+      "ended": "2026-12-07T08:54:18.771Z"
+    },
+    {
+      "id": "SQL-reserva-rollback-lock",
+      "status": "APROVADO",
+      "expected": "INSERT aguarda o lock da RPC e confirma após o rollback do titular",
+      "observed": {
+        "request": {
+          "exit": 0,
+          "sqlstate": "00000",
+          "stderr": ""
+        },
+        "waitEvent": "advisory",
+        "activeCount": 1
+      },
+      "started": "2026-12-07T08:54:18.771Z",
+      "ended": "2026-12-07T08:54:20.332Z"
+    },
+    {
+      "id": "SQL-reserva-salas-independentes",
+      "status": "APROVADO",
+      "expected": "Outra sala confirma no mesmo horário enquanto a primeira transação está aberta",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:20.332Z",
+      "ended": "2026-12-07T08:54:21.391Z"
+    },
+    {
+      "id": "SQL-reserva-cancelamento-concorrente",
+      "status": "APROVADO",
+      "expected": "Cancelamento direto progride enquanto outra reserva detém o lock da mesma sala",
+      "observed": "Asserções SQL satisfeitas.",
+      "started": "2026-12-07T08:54:21.391Z",
+      "ended": "2026-12-07T08:54:22.618Z"
+    },
+    {
+      "id": "SQL-reserva-inicio-vence-na-espera",
+      "status": "APROVADO",
+      "expected": "Início futuro na chegada e vencido após esperar o lock é rejeitado com SQLSTATE 23514",
+      "observed": {
+        "request": {
+          "exit": 3,
+          "sqlstate": "23514",
+          "stderr": "ERROR:  23514: VALIDATION_ERROR: future start and active room required\nCONTEXT:  PL/pgSQL function private.validar_reserva() line 14 at RAISE\nSQL statement \"insert into public.reservas(sala_id,inicio,fim,motivo,solicitante_profile_id) values(p_sala_id,p_inicio,p_fim,btrim(p_motivo),auth.uid()) returning id\"\nPL/pgSQL function public.reservar_sala(uuid,timestamp with time zone,timestamp with time zone,text) line 5 at SQL statement\nLOCATION:  exec_stmt_raise, pl_exec.c:3911"
+        },
+        "waitEvent": "advisory",
+        "activeCount": 0
+      },
+      "started": "2026-12-07T08:54:22.618Z",
+      "ended": "2026-12-07T08:54:27.439Z"
+    },
+    {
+      "id": "SQL-matricula-concorrencia",
+      "status": "APROVADO",
+      "expected": "Duas chamadas simultâneas não duplicam vínculo",
+      "observed": {
+        "exits": [
+          0,
+          3
+        ],
+        "activeCount": 1
+      },
+      "started": "2026-12-07T08:54:27.439Z",
+      "ended": "2026-12-07T08:54:29.516Z"
+    }
+  ],
+  "passed": 49,
+  "failed": 0
+}

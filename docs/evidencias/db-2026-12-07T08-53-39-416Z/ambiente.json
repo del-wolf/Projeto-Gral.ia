@@ -1,0 +1,23 @@
+{
+  "scope": "PostgreSQL SQL/RLS; sujeitos JWT simulados; GoTrue, JWT assinado e API HTTP não exercitados",
+  "node": "v24.22.2",
+  "os": "linux",
+  "docker": "29.9.2-2",
+  "image": "postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3",
+  "postgres": "PostgreSQL 17.6 (Debian 17.6-2.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "backendClock": "2026-12-07 08:53:44.492038+00",
+  "fixtureVersion": "1.0",
+  "fixtureClockIgnored": true,
+  "migrations": [
+    "20261116053503_gralia_core.sql",
+    "20261207085110_serializar_reservas_por_sala.sql"
+  ],
+  "sha256": {
+    "supabase/tests/run.mjs": "3c5fd0a9e83008301ce6cb709b4352ea7a99e7c07e85a122dc34bd1ac21bae1b",
+    "supabase/tests/bootstrap.sql": "0cec982b74a7678aaf0f7cdd91b4b85785e031bc156bbfb023fa0efbdf4cb8ee",
+    "fixtures/gralia_seed_contract.json": "8699b7e3b07390f1917a8e7573416385c9e5d45b4f050a92d2b96e0521065953",
+    "supabase/migrations/20261116053503_gralia_core.sql": "b2524e1ece08e497ad95254fbc5c12289d9523c27da9c39635cc5b4c68f12ded",
+    "supabase/migrations/20261207085110_serializar_reservas_por_sala.sql": "83374a7b515c6c44ef5ff98b80c9ec7511283dfa924777c8f5b528d1c7c48807"
+  },
+  "timeZoneDisplay": "America/Sao_Paulo"
+}

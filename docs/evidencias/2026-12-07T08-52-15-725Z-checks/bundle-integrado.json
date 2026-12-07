@@ -1,0 +1,14 @@
+{
+  "status": "APROVADO",
+  "forbidden": [
+    "QA2026001",
+    "ADMIN-QA",
+    "__graliaTest",
+    "gralia.demo.state",
+    "Restaurar demonstração",
+    "Entrar na demonstração",
+    "__manus__"
+  ],
+  "found": [],
+  "scope": "Inspeção estática do bundle integrado; não comprova Auth ou RLS."
+}
