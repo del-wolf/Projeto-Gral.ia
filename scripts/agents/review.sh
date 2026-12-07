@@ -9,7 +9,7 @@ profile=$1; target=$2; prompt=$3
 if (( $# == 4 )) && [[ $4 != --execute ]]; then usage; exit 2; fi
 [[ -n $prompt && -d $target ]] || { usage; exit 2; }
 target=$(cd "$target" && pwd -P)
-git -C "$target" rev-parse --show-toplevel >/dev/null
+[[ "$(git -C "$target" rev-parse --show-toplevel)" == "$target" ]] || { echo 'Use a raiz do repositório de teste.' >&2; exit 2; }
 command -v mco >/dev/null
 [[ $(mco --version) == *0.13.0* ]] || { echo 'Revalidar sintaxe: versão MCO diferente de 0.13.0.' >&2; exit 2; }
 case "$profile" in
@@ -20,14 +20,16 @@ case "$profile" in
   free) agents=(--agent deepseek=opencode:opencode/deepseek-v4.1-flash-free --agent mimo=opencode:opencode/mimo-v2.6-flash-free --agent nemotron=opencode:opencode/nemotron-3.5-lightning-free) ;;
   *) usage; exit 2 ;;
 esac
-# Modelos gratuitos só podem revisar repositórios descartáveis de contexto mínimo.
-if [[ $profile != leads && $target != /tmp/gralia-review.* ]]; then
-  echo 'Perfis free: use somente uma cópia sintética/sanitizada em /tmp/gralia-review.*' >&2
+# Todos os perfis iniciais ficam limitados a repositórios de revisão descartáveis.
+if [[ $target != /tmp/gralia-review.* ]]; then
+  echo 'Use somente uma cópia sintética/sanitizada em /tmp/gralia-review.*' >&2
   exit 2
 fi
 flags=(--dry-run)
 if (( $# == 4 )); then flags=(); fi
+head_before=$(git -C "$target" rev-parse --verify HEAD)
 before=$(git -C "$target" status --porcelain=v1 --untracked-files=all)
+[[ -z $before ]] || { echo 'O repositório de revisão precisa estar limpo; não faça reset.' >&2; exit 2; }
 set +e
 mco review --repo "$target" "${agents[@]}" --execution-mode read_only \
   --prompt "$prompt Não altere arquivos, não delegue nem acesse credenciais. Não execute ações externas. Se não houver evidência, informe." \
@@ -35,7 +37,7 @@ mco review --repo "$target" "${agents[@]}" --execution-mode read_only \
 rc=$?
 set -e
 after=$(git -C "$target" status --porcelain=v1 --untracked-files=all)
-if [[ "$before" != "$after" ]]; then
+if [[ "$before" != "$after" || "$(git -C "$target" rev-parse --verify HEAD)" != "$head_before" ]]; then
   echo 'ALERTA: estado Git mudou. Não descartar alterações; revisar manualmente.' >&2
   exit 3
 fi
