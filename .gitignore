@@ -6,3 +6,12 @@ dist/
 supabase/.temp/
 supabase/.branches/
 cypress/videos/
+
+# Artefatos locais de ferramentas de desenvolvimento (não são evidências versionadas)
+coverage/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+cypress/screenshots/
+reports/review/
+.agent-runtime/
