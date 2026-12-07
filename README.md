@@ -2,7 +2,7 @@
 
 O Gral.ia reúne disciplinas, materiais, notas, frequência e reserva de espaços em um portal para alunos e professores. É o Projeto Integrador de **Igor Felipe Wolff**, do curso Técnico em Desenvolvimento de Sistemas do CEDUP Renato Ramos da Silva, em Lages/SC. A proposta complementa os registros oficiais da instituição.
 
-[Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Abrir demonstração](https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/) · [Evidências para a apresentação](docs/VERSIONAMENTO.md) · [Escopo aprovado](docs/ESCOPO.md)
+[Entrar no portal](https://gralia.com.br/) · [Página do projeto](https://del-wolf.github.io/Projeto-Gral.ia/) · [Demonstração sem login](https://del-wolf.github.io/Projeto-Gral.ia/demonstracao/) · [Evidências para a apresentação](docs/VERSIONAMENTO.md) · [Escopo aprovado](docs/ESCOPO.md)
 
 ## Identidade visual
 
@@ -10,9 +10,9 @@ O Gral.ia reúne disciplinas, materiais, notas, frequência e reserva de espaço
 
 ## Domínio e hospedagem
 
-**Domínio oficial adquirido:** `gralia.com.br`. Hospedagem principal: **Cloudflare Workers Static Assets** (frontend estático React/Vite), com Cloudflare DNS, CDN e HTTPS. **Vercel** é hospedagem secundária; **GitHub Pages** permanece contingência da demo sintética. Backend: Supabase Auth/Data API + PostgreSQL/RLS; região São Paulo (`sa-east-1`) preferencial, a confirmar na instância. GitHub Actions é a estratégia de CI/CD. O frontend deve permanecer portável, sem backend próprio obrigatório. Seleção de provedor não equivale a implantação: DNS, certificados, builds, isolamento de ambientes, configuração de Auth, rollback e contingência precisam ser configurados e testados; nenhum failover automático é presumido. Não utilizar dados reais antes dos controles de segurança e aprovação institucional.
+O portal de apresentação usa **Cloudflare Workers Static Assets** no domínio `gralia.com.br`, com DNS e HTTPS da Cloudflare. O frontend em React/Vite acessa o Supabase Auth e a Data API com PostgreSQL e RLS na região de São Paulo (`sa-east-1`). A publicação usa dados sintéticos e exige uma conta provisionada. [Configuração e testes da apresentação](docs/APRESENTACAO_SUPABASE.md)
 
-Os links GitHub Pages acima continuam sendo as referências públicas já registradas até validação do domínio próprio. Consulte [cânone](docs/ESCOPO.md) e [decisão D22](docs/DECISOES.md).
+**Vercel** é a hospedagem secundária prevista. O **GitHub Pages** mantém a demonstração sintética de contingência. GitHub Actions é a estratégia de CI/CD e o frontend permanece portável. O uso de dados reais depende dos controles de segurança e da aprovação institucional. [Escopo](docs/ESCOPO.md) · [Decisão D22](docs/DECISOES.md)
 
 ## Entrega do projeto
 
