@@ -23,3 +23,9 @@ npm run build:supabase
 ```
 
 `dist/supabase` contém os ativos estáticos. A configuração [wrangler.apresentacao.jsonc](../wrangler.apresentacao.jsonc) aponta para esse diretório e habilita o fallback de SPA. Use esse arquivo de configuração na etapa de publicação autorizada. [Cloudflare Workers Static Assets para SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
+
+## Ambiente publicado
+
+O portal de apresentação está em [gralia.com.br](https://gralia.com.br/). A publicação de 7 de dezembro de 2026 usa Cloudflare Workers Static Assets com o Worker `gralia-apresentacao` e o Supabase de apresentação. A versão ativa no painel da Cloudflare é `afba6bf4`. O frontend foi compilado a partir de `2a7d1a4`.
+
+Dois testes Cypress passaram no domínio público usando contas sintéticas com sessões independentes. O professor entrou, abriu a oferta OF-PWEB-3A, visualizou o formulário de reserva e saiu. O aluno entrou, abriu a mesma oferta, consultou a tela de salas e saiu. O teste conferiu que apenas o professor recebe o formulário de reserva. O cadastro público permanece desativado.
