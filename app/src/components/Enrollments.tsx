@@ -1,10 +1,260 @@
-import { useRef, useState } from 'react';
-import type { Repository, State, Aluno } from '../domain/types';
+import { useId, useRef, useState } from 'react';
+import type { Aluno, Repository, State } from '../domain/types';
 import { Button } from './ui/button';
-export function Enrollments({repo,state,onChange,notify}:{repo:Repository;state:State;onChange:()=>Promise<void>;notify:(text:string,error?:boolean)=>void}){
- const [query,setQuery]=useState(''); const [student,setStudent]=useState<Aluno|null>(null); const [selected,setSelected]=useState<string[]>([]); const [searching,setSearching]=useState(false); const [saving,setSaving]=useState(false);const [searched,setSearched]=useState(false);const request=useRef(0);
- const offerName=(id:string)=>{const o=state.ofertas_disciplina.find(x=>x.id===id);return o?`${o.codigo} · ${state.disciplinas.find(x=>x.id===o.disciplina_id)?.nome} · ${state.turmas.find(x=>x.id===o.turma_id)?.codigo} · ${state.periodos.find(x=>x.id===o.periodo_id)?.codigo}`:id;};
- async function search(){const current=++request.current;setSearching(true);setSearched(false);setStudent(null);setSelected([]);try{const found=await repo.findStudent(query);if(current===request.current){setStudent(found);setSearched(true);}}catch(e){if(current===request.current)notify((e as Error).message,true);}finally{if(current===request.current)setSearching(false);}}
- async function submit(){if(saving||!student||!selected.length)return;setSaving(true);try{await repo.enroll(student.id,selected);setQuery('');setStudent(null);setSelected([]);setSearched(false);request.current++;await onChange();notify('Matrícula registrada com sucesso. Vínculo persistido.');}catch(e){notify((e as Error).message,true);}finally{setSaving(false);}}
- return <div className="stack"><header className="page-header"><div><p className="eyebrow">CONFIGURAÇÃO ACADÊMICA</p><h1>Matrículas</h1><p className="muted">Conecte alunos às ofertas de uma turma e período.</p></div><span className="badge">Admin técnico</span></header><div className="grid two"><section className="card stack"><div className="section-heading"><span className="step">1</span><h2>Localize o aluno</h2></div><form onSubmit={e=>{e.preventDefault();void search();}} className="stack"><div className="field"><label htmlFor="student-search">Matrícula do aluno</label><input id="student-search" autoComplete="off" placeholder="Informe a matrícula acadêmica" value={query} disabled={saving} onChange={e=>{request.current++;setQuery(e.target.value);setStudent(null);setSelected([]);setSearched(false);setSearching(false);}}/></div><Button disabled={!query.trim()||searching||saving}>{searching?'Buscando…':'Buscar aluno'}</Button></form>{student&&<div className="student-result"><span className="avatar">{student.nome.split(' ').map(x=>x[0]).slice(0,2).join('')}</span><div><strong>{student.nome}</strong><p>{student.matricula} · {student.status==='ativo'?'Ativo':'Inativo'}</p></div></div>}{searched&&!student&&<p role="status">Nenhum aluno encontrado para esta matrícula.</p>}<p className="muted small">A busca usa matrícula acadêmica. Cadastros sem conta também podem receber vínculos.</p></section><section className="card stack"><div className="section-heading"><span className="step">2</span><h2>Selecione as ofertas</h2></div><p id="offer-help" className="muted">Selecione ao menos uma oferta para registrar a matrícula.</p><fieldset disabled={!student||student.status!=='ativo'||saving}><legend className="sr-only">Ofertas disponíveis</legend><div className="stack compact">{state.ofertas_disciplina.map(o=>{const active=state.matriculas.some(m=>m.aluno_id===student?.id&&m.oferta_id===o.id&&m.status==='ativa');return <label className="choice" key={o.id}><input type="checkbox" value={o.id} checked={selected.includes(o.id)} disabled={active} onChange={e=>setSelected(s=>e.target.checked?[...s,o.id]:s.filter(x=>x!==o.id))}/><span>{offerName(o.id)}{active&&<small>Já matriculado</small>}</span></label>;})}</div></fieldset><Button aria-describedby="offer-help" disabled={!student||student.status!=='ativo'||!selected.length||saving} onClick={()=>void submit()}>{saving?'Registrando…':'Registrar matrícula'}</Button></section></div><section className="card"><h2>Vínculos registrados</h2><p className="muted">Consulta dos vínculos acadêmicos persistidos.</p><div data-testid="enrollment-list" className="record-list">{state.matriculas.length?state.matriculas.map(m=><div className="record" key={m.id}><div><strong>{state.alunos.find(a=>a.id===m.aluno_id)?.nome??'Aluno'}</strong><p>{offerName(m.oferta_id)}</p></div><span className="badge">{m.status==='ativa'?'Ativa':'Cancelada'}</span></div>):<p>Nenhum vínculo registrado.</p>}</div></section></div>;
+
+type Props = {
+  repo: Repository;
+  state: State;
+  onChange: () => Promise<void>;
+  notify: (text: string, error?: boolean) => void;
+  onSessionError?: (cause: unknown) => boolean;
+};
+
+export function Enrollments({ repo, state, onChange, notify, onSessionError }: Props) {
+  const [query, setQuery] = useState('');
+  const [student, setStudent] = useState<Aluno | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const request = useRef(0);
+  const searchErrorId = useId();
+  const submitErrorId = useId();
+
+  const offerName = (id: string) => {
+    const offer = state.ofertas_disciplina.find(item => item.id === id);
+    if (!offer) return id;
+    const subject = state.disciplinas.find(item => item.id === offer.disciplina_id)?.nome;
+    const group = state.turmas.find(item => item.id === offer.turma_id)?.codigo;
+    const period = state.periodos.find(item => item.id === offer.periodo_id)?.codigo;
+    return `${offer.codigo} · ${subject} · ${group} · ${period}`;
+  };
+
+  async function search() {
+    const current = ++request.current;
+    setSearching(true);
+    setSearched(false);
+    setSearchError('');
+    setSubmitError('');
+    setStudent(null);
+    setSelected([]);
+    try {
+      const found = await repo.findStudent(query);
+      if (current === request.current) {
+        setStudent(found);
+        setSearched(true);
+      }
+    } catch (cause) {
+      if (onSessionError?.(cause)) return;
+      if (current === request.current) {
+        const message = cause instanceof Error ? cause.message : 'Não foi possível consultar o aluno.';
+        setSearchError(message);
+        notify(message, true);
+      }
+    } finally {
+      if (current === request.current) setSearching(false);
+    }
+  }
+
+  async function submit() {
+    if (saving || !student || !selected.length) return;
+    setSaving(true);
+    setSubmitError('');
+    try {
+      await repo.enroll(student.id, selected);
+      setQuery('');
+      setStudent(null);
+      setSelected([]);
+      setSearched(false);
+      request.current++;
+      await onChange();
+      notify('Matrícula registrada com sucesso. Vínculo persistido.');
+    } catch (cause) {
+      if (!onSessionError?.(cause)) {
+        const message = cause instanceof Error ? cause.message : 'Não foi possível registrar a matrícula.';
+        setSubmitError(message);
+        notify(message, true);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inactiveStudent = Boolean(student && student.status !== 'ativo');
+
+  return (
+    <div className="stack">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">CONFIGURAÇÃO ACADÊMICA</p>
+          <h1>Matrículas</h1>
+          <p className="muted">Conecte alunos às ofertas de uma turma e período.</p>
+        </div>
+        <span className="badge">Admin técnico</span>
+      </header>
+
+      <div className="grid two">
+        <section className="card stack" aria-labelledby="step-student-title">
+          <div className="section-heading">
+            <span className="step" aria-hidden="true">
+              1
+            </span>
+            <h2 id="step-student-title">Localize o aluno</h2>
+          </div>
+
+          <form
+            onSubmit={event => {
+              event.preventDefault();
+              void search();
+            }}
+            className="stack"
+            aria-busy={searching}
+          >
+            <div className="field">
+              <label htmlFor="student-search">Matrícula do aluno</label>
+              <input
+                id="student-search"
+                autoComplete="off"
+                placeholder="Informe a matrícula acadêmica"
+                value={query}
+                disabled={saving}
+                aria-invalid={searchError ? 'true' : 'false'}
+                aria-describedby={searchError ? searchErrorId : undefined}
+                onChange={event => {
+                  request.current++;
+                  setQuery(event.target.value);
+                  setStudent(null);
+                  setSelected([]);
+                  setSearched(false);
+                  setSearching(false);
+                  setSearchError('');
+                  setSubmitError('');
+                }}
+              />
+            </div>
+            {searchError && (
+              <p id={searchErrorId} role="alert" className="form-error">
+                {searchError}
+              </p>
+            )}
+            <Button disabled={!query.trim() || searching || saving}>
+              {searching ? 'Buscando…' : 'Buscar aluno'}
+            </Button>
+          </form>
+
+          {student && (
+            <div className="student-result">
+              <span className="avatar" aria-hidden="true">
+                {student.nome
+                  .split(' ')
+                  .map(part => part[0])
+                  .slice(0, 2)
+                  .join('')}
+              </span>
+              <div>
+                <strong>{student.nome}</strong>
+                <p>
+                  {student.matricula} · {student.status === 'ativo' ? 'Ativo' : 'Inativo'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {inactiveStudent && (
+            <p role="status" className="field-hint">
+              Este aluno está inativo e não pode receber novas matrículas.
+            </p>
+          )}
+
+          {searched && !student && <p role="status">Nenhum aluno encontrado para esta matrícula.</p>}
+
+          <p className="muted small">
+            A busca usa matrícula acadêmica. Cadastros sem conta também podem receber vínculos.
+          </p>
+        </section>
+
+        <section className="card stack" aria-labelledby="step-offers-title" aria-busy={saving}>
+          <div className="section-heading">
+            <span className="step" aria-hidden="true">
+              2
+            </span>
+            <h2 id="step-offers-title">Selecione as ofertas</h2>
+          </div>
+
+          <p id="offer-help" className="muted">
+            Selecione ao menos uma oferta para registrar a matrícula.
+          </p>
+
+          <fieldset disabled={!student || student.status !== 'ativo' || saving}>
+            <legend className="sr-only">Ofertas disponíveis</legend>
+            <div className="stack compact">
+              {state.ofertas_disciplina.map(offer => {
+                const active = state.matriculas.some(
+                  item => item.aluno_id === student?.id && item.oferta_id === offer.id && item.status === 'ativa',
+                );
+                return (
+                  <label className="choice" key={offer.id}>
+                    <input
+                      type="checkbox"
+                      value={offer.id}
+                      checked={selected.includes(offer.id)}
+                      disabled={active}
+                      onChange={event =>
+                        setSelected(current =>
+                          event.target.checked ? [...current, offer.id] : current.filter(id => id !== offer.id),
+                        )
+                      }
+                    />
+                    <span>
+                      {offerName(offer.id)}
+                      {active && <small>Já matriculado</small>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {submitError && (
+            <p id={submitErrorId} role="alert" className="form-error">
+              {submitError}
+            </p>
+          )}
+
+          <Button
+            type="button"
+            aria-describedby={submitError ? `offer-help ${submitErrorId}` : 'offer-help'}
+            disabled={!student || student.status !== 'ativo' || !selected.length || saving}
+            onClick={() => void submit()}
+          >
+            {saving ? 'Registrando…' : 'Registrar matrícula'}
+          </Button>
+        </section>
+      </div>
+
+      <section className="card" aria-labelledby="enrollments-list-title">
+        <h2 id="enrollments-list-title">Vínculos registrados</h2>
+        <p className="muted">Consulta dos vínculos acadêmicos persistidos.</p>
+        <div data-testid="enrollment-list" className="record-list">
+          {state.matriculas.length ? (
+            state.matriculas.map(item => (
+              <div className="record" key={item.id}>
+                <div>
+                  <strong>{state.alunos.find(aluno => aluno.id === item.aluno_id)?.nome ?? 'Aluno'}</strong>
+                  <p>{offerName(item.oferta_id)}</p>
+                </div>
+                <span className={`status-pill ${item.status === 'ativa' ? 'status-present' : 'status-pending'}`}>
+                  {item.status === 'ativa' ? 'Ativa' : 'Cancelada'}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p>Nenhum vínculo registrado.</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
 }

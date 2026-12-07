@@ -282,15 +282,321 @@ describe('Gral.ia — fluxos reais da demonstração local', () => {
     cy.screenshot('CT-GR-038/matricula-320px', { capture: 'fullPage' })
   })
 
-  it('CT-GR-039 axe verifica entrada e matrícula nos temas claro e escuro', () => {
-    cy.injectAxe()
-    cy.checkA11y(undefined, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })
+  it('CT-GR-013/014/034 erro no lançamento de nota preserva campos; zero lançado aparece no boletim do aluno após recarga', () => {
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.contains('tr', 'A3-PWEB')
+      .should('have.attr', 'data-grade-state', 'pending')
+      .and('contain.text', 'Pendente')
+      .and('not.contain.text', '0,00')
+
+    // 1. Entrada inválida (> 10) conserva seleções e valor digitado sem anunciar sucesso
+    cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
+      control('Aluno para nota').select('Aluno Teste A')
+      control('Avaliação').select('A3-PWEB')
+      cy.get('[data-testid="grade-selection-status"]').should('contain.text', 'Pendente')
+      control('Nota (0 a 10)').type('11')
+      cy.contains('button', 'Salvar').click()
+      cy.get('[role="alert"]').should('be.visible').and('contain.text', '0 e 10')
+      control('Nota (0 a 10)').should('have.value', '11').and('have.attr', 'aria-invalid', 'true')
+      control('Aluno para nota').find('option:selected').should('contain.text', 'Aluno Teste A')
+      control('Avaliação').find('option:selected').should('contain.text', 'A3-PWEB')
+    })
+    cy.contains('tr', 'A3-PWEB').should('have.attr', 'data-grade-state', 'pending')
+
+    // 2. Falha de armazenamento ao tentar lançar 0 conserva valor digitado e não altera o boletim
+    cy.window().then((win) => {
+      const original = win.Storage.prototype.setItem
+      cy.stub(win.Storage.prototype, 'setItem').callsFake(function (this: Storage, key: string, value: string) {
+        if (key === 'gralia.demo.state.v1') throw new DOMException('Falha controlada de quota', 'QuotaExceededError')
+        return original.call(this, key, value)
+      }).as('gradeStorageFailure')
+    })
+    cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
+      control('Nota (0 a 10)').clear().type('0')
+      cy.get('[role="alert"]').should('not.exist')
+      control('Nota (0 a 10)').should('have.attr', 'aria-invalid', 'false')
+      cy.contains('button', 'Salvar').click()
+      cy.get('[role="alert"]').should('be.visible')
+      control('Nota (0 a 10)').should('have.value', '0')
+    })
+    cy.contains('tr', 'A3-PWEB').should('have.attr', 'data-grade-state', 'pending')
+
+    // 3. Restaura gravação, lança zero e confirma leitura independente no boletim de ALUNO-A após recarga
+    cy.window().then((win) => {
+      ;(win.Storage.prototype.setItem as unknown as { restore: () => void }).restore()
+    })
+    cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
+      cy.contains('button', 'Salvar').click()
+    })
+    cy.get('[role="status"]').should('contain.text', 'Lançar ou editar nota: dados salvos.')
+    cy.contains('tr', 'A3-PWEB')
+      .should('have.attr', 'data-grade-state', 'zero')
+      .and('contain.text', 'Zero lançado')
+      .and('not.contain.text', 'Pendente')
+      .find('td')
+      .last()
+      .should('have.text', '0,00')
+
+    cy.contains('button', 'Sair').click()
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.reload()
+    cy.contains('tr', 'A3-PWEB')
+      .should('have.attr', 'data-grade-state', 'zero')
+      .and('contain.text', 'Zero lançado')
+      .and('not.contain.text', 'Pendente')
+      .find('td')
+      .last()
+      .should('have.text', '0,00')
+    cy.get('[data-testid="grade-average"]').should('contain.text', 'Média completa: 5,50').and('contain.text', '0 pendências')
+
+    cy.contains('button', 'Sair').click()
+    login('ALUNO-B')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.contains('A3-PWEB').should('not.exist')
+  })
+
+  it('CT-GR-017/018/034 frequência preserva campos no erro e aluno lê presença/falta após recarga', () => {
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.get('[data-testid="attendance-row-a9f97c79-dea4-57f9-af94-bd299583ce9b"]')
+      .should('have.attr', 'data-attendance-state', 'pending')
+      .find('td')
+      .last()
+      .should('have.text', 'Pendente')
+
+    // Falha de armazenamento conserva aluno, aula e status selecionado sem alterar a tabela
+    cy.window().then((win) => {
+      const original = win.Storage.prototype.setItem
+      cy.stub(win.Storage.prototype, 'setItem').callsFake(function (this: Storage, key: string, value: string) {
+        if (key === 'gralia.demo.state.v1') throw new DOMException('Falha controlada de quota', 'QuotaExceededError')
+        return original.call(this, key, value)
+      }).as('attendanceStorageFailure')
+    })
+    cy.get('form[aria-label="Registrar ou editar frequência"]').within(() => {
+      control('Aluno para frequência').select('Aluno Teste A')
+      control('Aula').select('a9f97c79-dea4-57f9-af94-bd299583ce9b')
+      cy.get('[data-testid="attendance-selection-status"]').should('contain.text', 'Pendente')
+      control('Presença ou falta').select('presente')
+      cy.contains('button', 'Salvar').click()
+      cy.get('[role="alert"]').should('be.visible')
+      control('Presença ou falta').should('have.value', 'presente').and('have.attr', 'aria-invalid', 'true')
+    })
+    cy.get('[data-testid="attendance-row-a9f97c79-dea4-57f9-af94-bd299583ce9b"]').should('have.attr', 'data-attendance-state', 'pending')
+
+    // Restaura escrita, confirma presença e valida leitura independente em ALUNO-A após recarga
+    cy.window().then((win) => {
+      ;(win.Storage.prototype.setItem as unknown as { restore: () => void }).restore()
+    })
+    cy.get('form[aria-label="Registrar ou editar frequência"]').within(() => {
+      cy.contains('button', 'Salvar').click()
+    })
+    cy.get('[role="status"]').should('contain.text', 'Registrar ou editar frequência: dados salvos.')
+    cy.contains('button', 'Sair').click()
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.reload()
+    cy.get('[data-testid="attendance-value-a9f97c79-dea4-57f9-af94-bd299583ce9b"]')
+      .should('have.attr', 'data-attendance-state', 'presente')
+      .and('have.text', 'P · Presente')
+    cy.get('[data-testid="attendance-summary"]').should('contain.text', '2 presença(s) · 1 falta(s) · 0 pendência(s)').and('contain.text', '66,67%')
+  })
+
+  it('CT-GR-022/024/025/034 reserva preserva campos em horário inválido/conflito, libera ao cancelar e oculta motivo do aluno', () => {
+    login('PROF-A')
+    cy.contains('a', 'Salas e laboratórios').click()
+
+    // 1. Horário invertido (fim <= início) mostra erro inline e preserva os campos preenchidos
+    cy.get('form[aria-label="Criar reserva"]').within(() => {
+      control('Ambiente da reserva').select('Laboratório 02')
+      control('Data da reserva').clear().type('2026-11-20')
+      control('Início').clear().type('16:00')
+      control('Fim').clear().type('15:00')
+      control('Motivo da reserva').clear().type('Prática de laboratório')
+      cy.contains('button', 'Registrar reserva').click()
+      cy.get('[role="alert"]').should('be.visible').and('contain.text', 'posterior')
+      control('Motivo da reserva').should('have.value', 'Prática de laboratório')
+      control('Início').should('have.value', '16:00').and('have.attr', 'aria-invalid', 'true')
+    })
+
+    // 2. Corrige o fim e registra; conflito sobreposto preserva campos
+    cy.get('form[aria-label="Criar reserva"]').within(() => {
+      control('Início').clear().type('14:00')
+      control('Fim').clear().type('15:00')
+      cy.contains('button', 'Registrar reserva').click()
+    })
+    cy.get('[role="status"]').should('contain.text', 'Reserva registrada')
+
+    cy.get('form[aria-label="Criar reserva"]').within(() => {
+      control('Ambiente da reserva').select('Laboratório 02')
+      control('Data da reserva').clear().type('2026-11-20')
+      control('Início').clear().type('14:30')
+      control('Fim').clear().type('15:30')
+      control('Motivo da reserva').clear().type('Conflito preservado')
+      cy.contains('button', 'Registrar reserva').click()
+      cy.get('[role="alert"]').should('be.visible')
+      control('Motivo da reserva').should('have.value', 'Conflito preservado')
+    })
+
+    // 3. Aluno vê horário ocupado sem motivo e sem formulário/cancelamento; PROF-B não cancela reserva de PROF-A
+    cy.contains('button', 'Sair').click()
+    login('ALUNO-A')
+    cy.contains('a', 'Salas e laboratórios').click()
+    cy.get('[data-testid="reservation-list"]').should('contain.text', 'Laboratório 02').and('contain.text', 'Ocupado')
+    cy.get('[data-testid="reservation-list"]').should('not.contain.text', 'Prática de laboratório')
+    cy.get('form[aria-label="Criar reserva"]').should('not.exist')
+    cy.contains('button', 'Cancelar reserva').should('not.exist')
+
+    cy.contains('button', 'Sair').click()
+    login('PROF-B')
+    cy.contains('a', 'Salas e laboratórios').click()
+    cy.get('[data-testid="reservation-list"]').should('contain.text', 'Laboratório 02')
+    cy.contains('button', 'Cancelar reserva').should('not.exist')
+
+    // 4. PROF-A cancela a própria reserva e reutiliza o mesmo intervalo liberado
+    cy.contains('button', 'Sair').click()
+    login('PROF-A')
+    cy.contains('a', 'Salas e laboratórios').click()
+    cy.contains('[data-testid="reservation-list"] article', 'Prática de laboratório').within(() => {
+      cy.contains('button', 'Cancelar reserva').click()
+    })
+    cy.get('[role="status"]').should('contain.text', 'Horário liberado')
+    cy.get('form[aria-label="Criar reserva"]').within(() => {
+      control('Ambiente da reserva').select('Laboratório 02')
+      control('Data da reserva').clear().type('2026-11-20')
+      control('Início').clear().type('14:00')
+      control('Fim').clear().type('15:00')
+      control('Motivo da reserva').clear().type('Nova reserva no horário liberado')
+      cy.contains('button', 'Registrar reserva').click()
+    })
+    cy.get('[data-testid="reservation-list"]').should('contain.text', 'Nova reserva no horário liberado')
+  })
+
+  it('CT-GR-011/038 cadastros preservam erro, aluno inativo bloqueia matrícula e reflow 320px mantém todas as telas sem rolagem global', () => {
     login()
+    cy.contains('a', 'Cadastros e ofertas').click()
+    cy.contains('button', 'Alunos').should('have.attr', 'aria-pressed', 'true')
+
+    // Matrícula duplicada mostra erro inline, preserva os campos preenchidos e limpa o erro ao editar
+    cy.get('#admin-nome').type('Aluno Duplicado Teste')
+    cy.get('#admin-matricula').type('QA2026001')
+    cy.get('#admin-status').select('ativo')
+    cy.contains('button', 'Salvar cadastro').click()
+    cy.get('.form-error[role="alert"]').should('be.visible')
+    cy.get('#admin-nome').should('have.value', 'Aluno Duplicado Teste').and('have.attr', 'aria-invalid', 'true')
+    cy.get('#admin-matricula').type('9')
+    cy.get('.form-error[role="alert"]').should('not.exist')
+    cy.get('#admin-nome').should('have.attr', 'aria-invalid', 'false')
+
+    // Inativa QA2026001 e confirma bloqueio explícito em Matrículas
+    cy.contains('.record', 'QA2026001').within(() => cy.contains('button', 'Editar').click())
+    cy.get('#admin-status').select('inativo')
+    cy.contains('button', 'Salvar cadastro').click()
+    cy.get('[role="status"]').should('contain.text', 'Cadastro salvo')
     cy.contains('a', 'Matrículas').click()
     search()
-    cy.checkA11y(undefined, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })
-    cy.get('button[aria-label="Alternar tema"]').click()
-    cy.checkA11y(undefined, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })
+    cy.contains('Este aluno está inativo').should('be.visible')
+    cy.contains('button', 'Registrar matrícula').should('be.disabled')
+
+    // Reflow 320px nas telas principais (admin, professor e aluno)
+    cy.viewport(320, 800)
+    cy.contains('a', 'Cadastros e ofertas').click()
+    cy.contains('h1', 'Cadastros e ofertas').should('be.visible')
+    cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(321))
+    cy.contains('button', 'Sair').click()
+
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.contains('h1', 'Minhas disciplinas').should('be.visible')
+    cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(321))
+
+    cy.contains('a', 'Salas e laboratórios').click()
+    cy.contains('h1', 'Salas e laboratórios').should('be.visible')
+    cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(321))
+
+    cy.contains('a', 'Ajuda e privacidade').click()
+    cy.contains('h1', 'Ajuda e privacidade').should('be.visible')
+    cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(321))
+  })
+
+  it('CT-GR-039 axe verifica todas as rotas auditadas nos temas claro e escuro', () => {
+    const auditA11y = (context: string) => {
+      cy.checkA11y(
+        undefined,
+        { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } },
+        (violations) => {
+          const details = violations
+            .map((v) => `${v.id} (${context}): ${v.nodes.map((n) => `${n.target.join(' ')} — ${n.failureSummary}`).join('; ')}`)
+            .join('\n')
+          throw new Error(`Violações axe encontradas:\n${details}`)
+        },
+      )
+    }
+    const toggleTheme = (expected: 'light' | 'dark', authenticated = true) => {
+      cy.get('button[aria-label="Alternar tema"]').click()
+      cy.get('html').should('have.attr', 'data-theme', expected)
+      const surfaceRgb = expected === 'dark' ? 'rgb(23, 41, 59)' : 'rgb(255, 255, 255)'
+      const textRgb = expected === 'dark' ? 'rgb(237, 243, 252)' : 'rgb(23, 33, 47)'
+      cy.get('button[aria-label="Alternar tema"]')
+        .should('have.css', 'background-color', surfaceRgb)
+        .and('have.css', 'color', textRgb)
+      if (authenticated) {
+        cy.contains('button', 'Sair').should('have.css', 'background-color', surfaceRgb).and('have.css', 'color', textRgb)
+      }
+    }
+    cy.injectAxe()
+    auditA11y('entrada-claro')
+    toggleTheme('dark', false)
+    auditA11y('entrada-escuro')
+    toggleTheme('light', false)
+
+    login()
+    cy.contains('h1', 'Olá,').should('be.visible')
+    auditA11y('home-admin-claro')
+    toggleTheme('dark')
+    auditA11y('home-admin-escuro')
+
+    cy.contains('a', 'Matrículas').click()
+    cy.contains('h1', 'Matrículas').should('be.visible')
+    search()
+    auditA11y('matriculas-escuro')
     cy.screenshot('CT-GR-039/matricula-tema-escuro', { capture: 'fullPage' })
+    toggleTheme('light')
+    auditA11y('matriculas-claro')
+
+    cy.contains('a', 'Cadastros e ofertas').click()
+    cy.contains('h1', 'Cadastros e ofertas').should('be.visible')
+    auditA11y('cadastros-claro')
+    toggleTheme('dark')
+    auditA11y('cadastros-escuro')
+    cy.contains('button', 'Sair').click()
+
+    login('PROF-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.contains('h1', 'Minhas disciplinas').should('be.visible')
+    auditA11y('disciplinas-prof-escuro')
+    toggleTheme('light')
+    auditA11y('disciplinas-prof-claro')
+
+    cy.contains('a', 'Salas e laboratórios').click()
+    cy.contains('h1', 'Salas e laboratórios').should('be.visible')
+    auditA11y('salas-claro')
+    toggleTheme('dark')
+    auditA11y('salas-escuro')
+
+    cy.contains('a', 'Ajuda e privacidade').click()
+    cy.contains('h1', 'Ajuda e privacidade').should('be.visible')
+    auditA11y('ajuda-escuro')
+    toggleTheme('light')
+    auditA11y('ajuda-claro')
+    cy.contains('button', 'Sair').click()
+
+    login('ALUNO-A')
+    cy.contains('a', 'Minhas disciplinas').click()
+    cy.contains('h1', 'Minhas disciplinas').should('be.visible')
+    auditA11y('boletim-aluno-claro')
+    toggleTheme('dark')
+    auditA11y('boletim-aluno-escuro')
   })
 })

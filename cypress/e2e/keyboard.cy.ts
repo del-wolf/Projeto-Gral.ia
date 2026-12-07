@@ -46,4 +46,31 @@ describe('Gral.ia — teclado e foco na demonstração local', () => {
     cy.screenshot('CT-GR-036/fluxo-teclado-modal', {capture:'fullPage'})
   })
 
+  it('CT-GR-036 teclado opera navegação docente, região de tabela, lançamento de nota e salas', () => {
+    cy.window().then((win) => win.focus())
+    control('Conta de teste').focus().select('PROF-A')
+    cy.press(Cypress.Keyboard.Keys.TAB)
+    cy.focused().should('match', 'button').and('contain.text', 'Entrar na demonstração').type('{enter}')
+    cy.contains('button', 'Sair').should('be.visible')
+
+    cy.contains('a', 'Minhas disciplinas').focus()
+    cy.press(Cypress.Keyboard.Keys.ENTER)
+    cy.contains('h1', 'Minhas disciplinas').should('be.visible')
+
+    cy.get('.table-wrap[role="region"]').first().focus().should('have.focus')
+
+    cy.get('form[aria-label="Lançar ou editar nota"]').within(() => {
+      control('Aluno para nota').focus().select('Aluno Teste A')
+      control('Avaliação').focus().select('A3-PWEB')
+      control('Nota (0 a 10)').focus().type('0{enter}')
+    })
+    cy.get('[role="status"]').should('contain.text', 'Lançar ou editar nota: dados salvos.')
+    cy.contains('tr', 'A3-PWEB').should('have.attr', 'data-grade-state', 'zero').and('contain.text', '0,00')
+
+    cy.contains('a', 'Salas e laboratórios').focus()
+    cy.press(Cypress.Keyboard.Keys.ENTER)
+    cy.contains('h1', 'Salas e laboratórios').should('be.visible')
+    cy.get('#filter-date').focus().should('have.focus')
+    cy.get('form[aria-label="Criar reserva"] button[type="submit"]').focus().should('have.focus')
+  })
 })

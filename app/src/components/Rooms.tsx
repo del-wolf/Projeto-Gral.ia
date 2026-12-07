@@ -1,12 +1,376 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import type { Profile, Repository, State } from '../domain/types';
 import { Button } from './ui/button';
-const localDay=(date:Date)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
-const show=(value:string)=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
-export function Rooms({repo,state,profile,onChange,notify}:{repo:Repository;state:State;profile:Profile;onChange:()=>Promise<void>;notify:(text:string,error?:boolean)=>void}){
- const [day,setDay]=useState('');const [room,setRoom]=useState('');const [pending,setPending]=useState(false);const lock=useRef(false);
- const reservations=state.reservas.filter(r=>(!day||localDay(new Date(r.inicio))===day)&&(!room||r.sala_id===room)).sort((a,b)=>a.inicio.localeCompare(b.inicio));
- async function submit(form:HTMLFormElement){if(lock.current)return;lock.current=true;setPending(true);const fd=new FormData(form);try{const date=String(fd.get('data'));await repo.reserve({sala_id:String(fd.get('sala_id')),inicio:new Date(`${date}T${fd.get('inicio')}:00-03:00`).toISOString(),fim:new Date(`${date}T${fd.get('fim')}:00-03:00`).toISOString(),motivo:String(fd.get('motivo'))});await onChange();form.reset();notify('Reserva registrada com sucesso.');}catch(e){notify((e as Error).message,true);}finally{lock.current=false;setPending(false);}}
- async function cancel(id:string){if(lock.current)return;lock.current=true;setPending(true);try{await repo.cancelReservation(id);await onChange();notify('Reserva cancelada. Horário liberado.');}catch(e){notify((e as Error).message,true);}finally{lock.current=false;setPending(false);}}
- return <div className="stack"><header className="page-header"><div><p className="eyebrow">ESPAÇOS PARA APRENDER</p><h1>Salas e laboratórios</h1><p className="muted">Disponibilidade e reservas · Horário de Brasília (America/Sao_Paulo).</p></div></header><section className="grid three" aria-label="Ambientes">{state.salas.map(s=><article className="card room-card" key={s.id}><span className="room-symbol" aria-hidden="true">{s.codigo.startsWith('LAB')?'⌘':'▦'}</span><span className="badge">{s.ativa?'Ativo':'Inativo'}</span><h2>{s.nome}</h2><p className="muted">{s.codigo}</p></article>)}</section><div className="grid two"><section className="card stack"><h2>Consultar disponibilidade</h2><div className="field"><label htmlFor="filter-date">Filtrar por data</label><input type="date" id="filter-date" value={day} onChange={e=>setDay(e.target.value)}/></div><div className="field"><label htmlFor="filter-room">Filtrar por ambiente</label><select id="filter-room" value={room} onChange={e=>setRoom(e.target.value)}><option value="">Todos os ambientes</option>{state.salas.map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select></div><Button variant="secondary" onClick={()=>{setDay('');setRoom('');}}>Limpar filtros</Button><div className="record-list" data-testid="reservation-list">{reservations.map(r=><article className="record" key={r.id}><div><strong>{state.salas.find(s=>s.id===r.sala_id)?.nome}</strong><p>{show(r.inicio)} até {show(r.fim)}</p><span className="badge">{r.status==='ativa'?'Ocupado':'Cancelada'}</span>{r.motivo&&<p>{r.motivo}</p>}</div>{r.status==='ativa'&&(profile.papel==='admin'||r.solicitante_profile_id===profile.id)&&<Button variant="secondary" disabled={pending} onClick={()=>void cancel(r.id)}>Cancelar reserva</Button>}</article>)}{!reservations.length&&<p>Nenhuma reserva neste filtro. Intervalos adjacentes são permitidos.</p>}</div></section>{profile.papel==='professor'?<form className="card stack" aria-label="Criar reserva" onSubmit={e=>{e.preventDefault();void submit(e.currentTarget);}}><h2>Reservar um ambiente</h2><label className="field">Ambiente da reserva<select name="sala_id" required defaultValue=""><option value="" disabled>Selecione um ambiente</option>{state.salas.filter(s=>s.ativa).map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select></label><label className="field">Data da reserva<input name="data" type="date" required/></label><div className="grid two"><label className="field">Início<input name="inicio" type="time" required/></label><label className="field">Fim<input name="fim" type="time" required/></label></div><label className="field">Motivo da reserva<input name="motivo" required maxLength={200}/></label><p className="muted small">Início futuro e término na mesma data. Os horários são convertidos de America/Sao_Paulo para UTC.</p><Button disabled={pending}>{pending?'Registrando…':'Registrar reserva'}</Button></form>:<section className="card stack"><h2>{profile.papel==='aluno'?'Planeje seus estudos':'Manutenção dos espaços'}</h2><p>{profile.papel==='aluno'?'Consulte os horários ocupados. A identidade e o motivo de outros reservantes não são exibidos ao aluno.':'O admin técnico pode consultar e cancelar reservas para manutenção. A criação de reservas é feita pelo professor.'}</p></section>}</div></div>;
+
+type Props = {
+  repo: Repository;
+  state: State;
+  profile: Profile;
+  onChange: () => Promise<void>;
+  notify: (text: string, error?: boolean) => void;
+  onSessionError?: (cause: unknown) => boolean;
+};
+
+type TemporalZonedLike = {
+  toInstant(): { toString(): string };
+};
+
+type TemporalNamespaceLike = {
+  ZonedDateTime?: {
+    from(item: string, options?: { disambiguation?: 'compatible' | 'earlier' | 'later' | 'reject' }): TemporalZonedLike;
+  };
+};
+
+const SAO_PAULO_TZ = 'America/Sao_Paulo';
+
+const localDay = (date: Date) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: SAO_PAULO_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+
+const show = (value: string) =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: SAO_PAULO_TZ,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(value));
+
+function isRealCalendarDate(dateText: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+  const check = new Date(`${dateText}T12:00:00Z`);
+  return Number.isFinite(check.valueOf()) && check.toISOString().slice(0, 10) === dateText;
+}
+
+function toSaoPauloUtcIso(dateText: string, timeText: string, label: string): string {
+  if (!isRealCalendarDate(dateText)) {
+    throw new Error('Informe uma data válida para a reserva.');
+  }
+  if (!/^\d{2}:\d{2}$/.test(timeText)) {
+    throw new Error(`Informe um horário de ${label} válido.`);
+  }
+  const [hours, minutes] = timeText.split(':').map(Number);
+  if (hours > 23 || minutes > 59) {
+    throw new Error(`Informe um horário de ${label} válido.`);
+  }
+
+  // Prefer native Temporal.ZonedDateTime when supported; fallback deterministically to America/Sao_Paulo (-03:00).
+  const temporal = (globalThis as { Temporal?: TemporalNamespaceLike }).Temporal;
+  if (temporal?.ZonedDateTime?.from) {
+    try {
+      return temporal.ZonedDateTime.from(`${dateText}T${timeText}:00[${SAO_PAULO_TZ}]`, {
+        disambiguation: 'compatible',
+      })
+        .toInstant()
+        .toString();
+    } catch {
+      throw new Error(`Não foi possível interpretar o horário de ${label} em ${SAO_PAULO_TZ}.`);
+    }
+  }
+
+  const parsed = new Date(`${dateText}T${timeText}:00-03:00`);
+  if (!Number.isFinite(parsed.valueOf())) {
+    throw new Error(`Não foi possível interpretar o horário de ${label}.`);
+  }
+  return parsed.toISOString();
+}
+
+export function Rooms({ repo, state, profile, onChange, notify, onSessionError }: Props) {
+  const [day, setDay] = useState('');
+  const [room, setRoom] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
+  const [listError, setListError] = useState('');
+  const lock = useRef(false);
+  const startInputRef = useRef<HTMLInputElement>(null);
+  const formErrorId = useId();
+  const roomHelpId = useId();
+
+  const reservations = state.reservas
+    .filter(item => (!day || localDay(new Date(item.inicio)) === day) && (!room || item.sala_id === room))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+  const hasFilters = Boolean(day || room);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (lock.current) return;
+    lock.current = true;
+    setSubmitting(true);
+    setFormError('');
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    try {
+      const salaId = String(formData.get('sala_id') ?? '').trim();
+      const date = String(formData.get('data') ?? '').trim();
+      const startTime = String(formData.get('inicio') ?? '').trim();
+      const endTime = String(formData.get('fim') ?? '').trim();
+      const motivo = String(formData.get('motivo') ?? '').trim();
+
+      if (!salaId) throw new Error('Selecione um ambiente ativo antes de registrar a reserva.');
+      const inicio = toSaoPauloUtcIso(date, startTime, 'início');
+      const fim = toSaoPauloUtcIso(date, endTime, 'término');
+      if (Date.parse(fim) <= Date.parse(inicio)) {
+        throw new Error('O horário de término deve ser posterior ao horário de início.');
+      }
+      if (!motivo) throw new Error('Informe o motivo da reserva.');
+
+      await repo.reserve({ sala_id: salaId, inicio, fim, motivo });
+      await onChange();
+      form.reset();
+      notify('Reserva registrada com sucesso.');
+    } catch (cause) {
+      if (onSessionError?.(cause)) return;
+      const message = cause instanceof Error ? cause.message : 'Não foi possível registrar a reserva. Tente novamente.';
+      setFormError(message);
+      notify(message, true);
+      startInputRef.current?.focus();
+    } finally {
+      lock.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  async function cancel(id: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setCancelingId(id);
+    setListError('');
+    try {
+      await repo.cancelReservation(id);
+      await onChange();
+      notify('Reserva cancelada. Horário liberado.');
+    } catch (cause) {
+      if (onSessionError?.(cause)) return;
+      const message = cause instanceof Error ? cause.message : 'Não foi possível cancelar a reserva. Tente novamente.';
+      setListError(message);
+      notify(message, true);
+    } finally {
+      lock.current = false;
+      setCancelingId(null);
+    }
+  }
+
+  return (
+    <div className="stack">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">ESPAÇOS PARA APRENDER</p>
+          <h1>Salas e laboratórios</h1>
+          <p className="muted">Disponibilidade e reservas · Horário de Brasília ({SAO_PAULO_TZ}).</p>
+        </div>
+      </header>
+
+      <section className="grid three" aria-label="Ambientes">
+        {state.salas.map(item => (
+          <article className="card room-card" key={item.id}>
+            <span className="room-symbol" aria-hidden="true">
+              {item.codigo.startsWith('LAB') ? '⌘' : '▦'}
+            </span>
+            <span className={`status-pill ${item.ativa ? 'status-present' : 'status-pending'}`}>
+              {item.ativa ? 'Ativo' : 'Inativo'}
+            </span>
+            <h2>{item.nome}</h2>
+            <p className="muted">{item.codigo}</p>
+          </article>
+        ))}
+      </section>
+
+      <div className="grid two">
+        <section className="card stack" aria-labelledby="availability-title">
+          <h2 id="availability-title">Consultar disponibilidade</h2>
+          <div className="field">
+            <label htmlFor="filter-date">Filtrar por data</label>
+            <input type="date" id="filter-date" value={day} onChange={event => setDay(event.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="filter-room">Filtrar por ambiente</label>
+            <select id="filter-room" value={room} onChange={event => setRoom(event.target.value)}>
+              <option value="">Todos os ambientes</option>
+              {state.salas.map(item => (
+                <option key={item.id} value={item.id}>
+                  {item.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!hasFilters}
+            onClick={() => {
+              setDay('');
+              setRoom('');
+            }}
+          >
+            Limpar filtros
+          </Button>
+          {listError && (
+            <p role="alert" className="form-error">
+              {listError}
+            </p>
+          )}
+          <p className="muted small" data-testid="reservation-count">
+            {reservations.length} {reservations.length === 1 ? 'registro exibido' : 'registros exibidos'}
+            {hasFilters ? ' para o filtro atual.' : '.'}
+          </p>
+          <div className="record-list" data-testid="reservation-list">
+            {reservations.map(item => {
+              const roomName = state.salas.find(sala => sala.id === item.sala_id)?.nome ?? 'Ambiente';
+              const isOwner = item.solicitante_profile_id === profile.id;
+              const canCancel = item.status === 'ativa' && (profile.papel === 'admin' || isOwner);
+              const isCanceling = cancelingId === item.id;
+              return (
+                <article
+                  className="record"
+                  key={item.id}
+                  data-testid={`reservation-item-${item.id}`}
+                  data-reservation-status={item.status}
+                >
+                  <div>
+                    <strong>{roomName}</strong>
+                    <p>
+                      <time dateTime={item.inicio}>{show(item.inicio)}</time> até{' '}
+                      <time dateTime={item.fim}>{show(item.fim)}</time>
+                    </p>
+                    <div className="actions">
+                      <span
+                        className={`status-pill ${item.status === 'ativa' ? 'status-recorded' : 'status-pending'}`}
+                      >
+                        {item.status === 'ativa' ? 'Ocupado' : 'Cancelada'}
+                      </span>
+                      {profile.papel === 'professor' && isOwner && (
+                        <span className="badge">Minha reserva</span>
+                      )}
+                    </div>
+                    {profile.papel !== 'aluno' && item.motivo && <p>{item.motivo}</p>}
+                  </div>
+                  {canCancel && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={submitting || cancelingId !== null}
+                      onClick={() => void cancel(item.id)}
+                    >
+                      {isCanceling ? 'Cancelando…' : 'Cancelar reserva'}
+                    </Button>
+                  )}
+                </article>
+              );
+            })}
+            {!reservations.length && <p>Nenhuma reserva neste filtro. Intervalos adjacentes são permitidos.</p>}
+          </div>
+        </section>
+
+        {profile.papel === 'professor' ? (
+          <form
+            className="card stack"
+            aria-label="Criar reserva"
+            aria-busy={submitting}
+            onSubmit={event => void submit(event)}
+          >
+            <h2>Reservar um ambiente</h2>
+            <label className="field">
+              Ambiente da reserva
+              <select
+                name="sala_id"
+                required
+                defaultValue=""
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              >
+                <option value="" disabled>
+                  Selecione um ambiente
+                </option>
+                {state.salas
+                  .filter(item => item.ativa)
+                  .map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.nome}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="field">
+              Data da reserva
+              <input
+                name="data"
+                type="date"
+                required
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              />
+            </label>
+            <div className="grid two">
+              <label className="field">
+                Início
+                <input
+                  ref={startInputRef}
+                  name="inicio"
+                  type="time"
+                  required
+                  aria-invalid={formError ? 'true' : 'false'}
+                  aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={() => {
+                    if (formError) setFormError('');
+                  }}
+                />
+              </label>
+              <label className="field">
+                Fim
+                <input
+                  name="fim"
+                  type="time"
+                  required
+                  aria-invalid={formError ? 'true' : 'false'}
+                  aria-describedby={formError ? `${roomHelpId} ${formErrorId}` : roomHelpId}
+                  onChange={() => {
+                    if (formError) setFormError('');
+                  }}
+                />
+              </label>
+            </div>
+            <label className="field">
+              Motivo da reserva
+              <input
+                name="motivo"
+                required
+                maxLength={200}
+                onChange={() => {
+                  if (formError) setFormError('');
+                }}
+              />
+            </label>
+            <p id={roomHelpId} className="muted small">
+              Início futuro e término na mesma data. Os horários são convertidos de {SAO_PAULO_TZ} para UTC. Intervalos
+              adjacentes (ex.: 14h–15h e 15h–16h) são aceitos.
+            </p>
+            {formError && (
+              <p id={formErrorId} role="alert" className="form-error">
+                {formError}
+              </p>
+            )}
+            <Button type="submit" disabled={submitting || cancelingId !== null}>
+              {submitting ? 'Registrando…' : 'Registrar reserva'}
+            </Button>
+          </form>
+        ) : (
+          <section className="card stack">
+            <h2>{profile.papel === 'aluno' ? 'Planeje seus estudos' : 'Manutenção dos espaços'}</h2>
+            <p>
+              {profile.papel === 'aluno'
+                ? 'Consulte os horários ocupados. A identidade e o motivo de outros reservantes não são exibidos ao aluno.'
+                : 'O admin técnico pode consultar e cancelar reservas para manutenção. A criação de reservas é feita pelo professor.'}
+            </p>
+          </section>
+        )}
+      </div>
+    </div>
+  );
 }
