@@ -1,6 +1,6 @@
 # Gral.ia — instruções de desenvolvimento para Codex e Antigravity
 
-O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no CEDUP Renato Ramos da Silva, em Lages. Igor é o autor, programa junto com os agentes e decide o que integrar. Usem português brasileiro na interface, na documentação e nas passagens de tarefa.
+O Gral.ia é o sistema acadêmico do Projeto Integrador de Igor Felipe Wolff no CEDUP Renato Ramos da Silva, em Lages. Igor é o autor, supervisor técnico e decisor de integração. Até a apresentação, os agentes implementam integralmente as tarefas; Igor não precisa escrever código (D24). Usem português brasileiro na interface, na documentação e nas passagens de tarefa.
 
 ## Ao iniciar uma tarefa
 
@@ -36,17 +36,23 @@ Consultar [ativos e instruções oficiais](docs/brand/README.md); usar os SVGs c
 | --- | --- |
 | **Codex** | Lidera domínio, autenticação, persistência e banco. Mantém `Repository` em `app/src/domain/types.ts`, as regras em `app/src/domain/rules.ts`, os adaptadores em `app/src/data/` e as migrações e testes em `supabase/`. Informa ao frontend as entradas, o retorno, as permissões e os erros de cada operação. |
 | **Antigravity** | Lidera a interface React e TypeScript em `app/src/App.tsx`, `app/src/components/` e `app/src/styles.css`. Consome `Repository`. Implementa os estados de carregamento, vazio, erro e sucesso. Se a tela precisar de outro campo ou comportamento, combina a mudança de contrato com o Codex. |
-| **Igor** | Escolhe o comportamento, implementa um trecho combinado e revisa o resultado. Enquanto Igor escreve esse trecho, os agentes avançam nos demais arquivos. Expliquem o porquê da mudança, deem pistas durante a prática e revisem a tentativa. Forneçam a solução completa do exercício quando Igor pedir. |
+| **Igor** | Define prioridades, aprova comportamento, supervisiona e valida entregas. Não reservar código obrigatório ao autor nesta fase. Expliquem decisões, resultados, riscos e limitações em linguagem útil à defesa acadêmica. |
 
 Para uma tarefa entre as duas frentes, registrem o comportamento esperado, os arquivos de cada responsável e como comprovar a persistência. Usem o [cartão da tarefa](docs/pipeline/TAREFA_MODELO.md) e o [modelo de contrato](docs/pipeline/CONTRATO_MODELO.md). No mesmo checkout, editem em turnos. Em paralelo, usem branches em worktrees distintas. Coordenem migrações e testes que escrevem na mesma instância de banco.
 
+## Metodologia de conclusão (D24)
+
+**D24 — Desenvolvimento agêntico supervisionado (temporário).** Até a entrega acadêmica, Igor atua como autor, Product Owner e supervisor técnico: define prioridades, valida comportamento, aprova integrações e autoriza publicação. Não há obrigação de escrever código ou assumir trechos de implementação. Codex lidera backend, banco e testes integrados; Antigravity lidera frontend, UX/UI e acessibilidade. Agentes auxiliares podem revisar e executar tarefas isoladas; OpenClaw/Hermes são experimentais e opcionais, sem novas assinaturas obrigatórias. Manter branches independentes, contratos, revisão cruzada e evidências por commit. A retomada da prática de programação será posterior à apresentação. Nenhuma integração de agentes é pré-requisito para entregar o núcleo.
+
+Consultem o [roteiro de integração final](docs/pipeline/INTEGRACAO_FINAL.md). Não fechar issues por aprovação de uma branch isolada: validar o commit candidato integrado e a versão efetivamente distribuída. Não alterar dados reais, credenciais, DNS ou serviços remotos sem autorização específica.
+
 ## Primeira entrega funcional
 
-**O professor lança uma nota e o aluno correto a vê no boletim depois de recarregar a página.** Em `app/src/components/Academic.tsx`, a tela chama `repo.save('notas', …)`. O adaptador em `app/src/data/supabase.ts` confirma a gravação antes da releitura. Os casos existentes em `cypress/e2e/supabase.cy.ts` cobrem matrículas. Estendam a cobertura ao fluxo de notas com Supabase Auth e corrijam as falhas encontradas.
+**O professor lança uma nota e o aluno correto a vê no boletim depois de recarregar a página.** Em `app/src/components/Academic.tsx`, a tela chama `repo.save('notas', …)`. O adaptador em `app/src/data/supabase.ts` confirma a gravação antes da releitura. A cobertura integrada está em desenvolvimento nos PRs #7 e #10. Preservem os casos e evidências existentes e validem novamente a versão combinada com a interface do PR #9.
 
 1. **Codex** verifica a política da tabela `notas` e o vínculo docente–oferta. Prepara contas sintéticas para testar a leitura e a escrita com a sessão de cada perfil.
 2. **Antigravity** acompanha o lançamento no diário e a leitura no boletim. Exibe sucesso após a confirmação do banco e conserva o valor digitado quando há erro. Zero e pendência devem ter apresentações distintas.
-3. **Igor** pode assumir a asserção de que a nota zero continua visível após recarregar o boletim. O Codex aponta os dados do cenário e o Antigravity indica o elemento acessível que identifica a nota.
+3. **Codex e Antigravity** implementam e verificam a asserção de nota zero após recarga, em seus arquivos responsáveis. Igor supervisiona e aprova a evidência.
 
 **Aceite da entrega.** `PROF-A` lança zero para `ALUNO-A` em uma avaliação pendente de `OF-PWEB-3A`. Em uma sessão independente, `ALUNO-A` recarrega o boletim e lê zero. `ALUNO-B` não recebe esse registro e o banco rejeita a escrita de `PROF-B`, docente de outra oferta. Confirmem esses quatro resultados no modo integrado.
 
